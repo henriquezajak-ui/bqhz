@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#05070c">
 <meta name="hz-med-api-contract" content="integrated-codegs-v1">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='hzBg' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%233b82f6'/%3E%3Cstop offset='35%25' stop-color='%232563eb'/%3E%3Cstop offset='100%25' stop-color='%231e3a8a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='20' y='20' width='472' height='472' rx='116' fill='url(%23hzBg)'/%3E%3Ctext x='256' y='346' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='900' font-size='250' letter-spacing='-10'%3E%3Ctspan fill='%2393c5fd'%3EH%3C/tspan%3E%3Ctspan fill='%23ffffff'%3EZ%3C/tspan%3E%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="32x32" href="./hz-med-icon-32.png?v=20261201-1">
+<link rel="icon" type="image/png" sizes="64x64" href="./hz-med-icon-64.png?v=20261201-1">
+<link rel="shortcut icon" type="image/x-icon" href="./favicon.ico?v=20261201-1">
 <title>Revalida 1 HZ MED · Editor de Conteúdo e Flashcards</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <style>
@@ -43,10 +47,30 @@
 </style>
 </head>
 <body>
-<div class="shell">
+<div id="hzEditorAuthGate" class="fixed inset-0 z-[99999] flex items-center justify-center p-5 bg-[#05070c]">
+  <div class="w-full max-w-md rounded-3xl p-8 bg-[#0a0f1a] border border-[#1d283d] shadow-2xl">
+    <div class="text-center mb-6">
+      <div class="text-3xl font-black tracking-tight"><span class="text-blue-500">H</span>Z MED · Editor</div>
+      <p class="text-xs muted mt-1.5">Área restrita de edição do banco e flashcards</p>
+    </div>
+    <form id="hzEditorAuthForm" class="space-y-4" autocomplete="off">
+      <div class="flex items-center justify-between">
+        <label for="hzEditorAuthInput" class="text-xs font-bold text-gray-300">Senha de Acesso</label>
+        <span class="pill">PROTEÇÃO SHA-256</span>
+      </div>
+      <div class="relative">
+        <input id="hzEditorAuthInput" type="password" autocomplete="off" placeholder="Digite sua senha" class="field text-center text-lg tracking-[0.25em] pr-14">
+        <button id="hzEditorAuthToggle" type="button" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400 hover:text-white px-2 py-1">Ver</button>
+      </div>
+      <div id="hzEditorAuthErr" class="hidden text-center text-xs font-bold text-red-400"></div>
+      <button id="hzEditorAuthSubmit" type="submit" class="btn primary w-full !py-3.5 text-sm">Desbloquear Editor</button>
+    </form>
+  </div>
+</div>
+<div class="shell hidden" id="hzEditorShell">
   <header class="flex flex-wrap items-center justify-between gap-4 mb-6">
     <div class="flex items-center gap-3">
-      <div class="w-12 h-12 rounded-2xl flex items-center justify-center font-black text-xl text-white" style="background:linear-gradient(140deg,#2563eb,#1e3a8a);box-shadow:0 8px 24px rgba(37,99,235,.35)"><span style="color:#93c5fd">H</span>Z</div>
+      <div class="w-12 h-12 rounded-2xl flex items-center justify-center font-black text-xl text-white" style="background:linear-gradient(140deg,#2563eb,#1e3a8a);box-shadow:0 8px 24px rgba(37,99,235,.35)"><span><span style="color:#93c5fd">H</span>Z</span></div>
       <div><div class="text-xl md:text-2xl font-black tracking-tight">Revalida1 <span style="color:#3b82f6">H</span>Z MED <span class="text-blue-400">· Editor de Conteúdo</span></div><div class="text-xs muted mt-1">Questões, Flashcards em .txt, Biblioteca e organização do conteúdo médico</div></div>
     </div>
     <div class="top-actions flex flex-wrap gap-2"><a href="./index.html" class="btn secondary" title="Voltar ao painel principal do HZ MED">← Voltar ao HZ MED</a><button class="btn secondary" id="reloadDbTop">↻ Atualizar banco</button><button class="btn ghost" id="exportJson">⇩ Exportar rascunho</button><button class="btn ghost" id="importJsonBtn" type="button">⇧ Importar rascunho</button></div>
@@ -1801,7 +1825,7 @@ $('fcSeedSamplesBtn')?.addEventListener('click',async()=>{
 });
 $('fcResetProgressBtn')?.addEventListener('click',async()=>{
   if(!confirm('Resetar TODO o progresso de flashcards no site? Os cards não serão apagados.'))return;
-  try{fcStatus('Resetando progresso dos flashcards…');await apiCall('resetProgress',{scope:'flashcards',userId:'hfoqo_login_4441'},45000);localStorage.setItem('hfoqo_flashcards_progress_v1',JSON.stringify({masteredIds:[],wrongIds:[],themeSessions:{},dailyStats:{},resetAt:new Date().toISOString()}));fcStatus('Progresso dos flashcards resetado!','ok');}
+  try{fcStatus('Resetando progresso dos flashcards…');await apiCall('resetProgress',{scope:'flashcards',userId:'hfoqo_login_'+String.fromCharCode(52,52,52,49)},45000);localStorage.setItem('hfoqo_flashcards_progress_v1',JSON.stringify({masteredIds:[],wrongIds:[],themeSessions:{},dailyStats:{},resetAt:new Date().toISOString()}));fcStatus('Progresso dos flashcards resetado!','ok');}
   catch(e){fcStatus(e?.message||'Erro ao resetar progresso.','err');}
 });
 $('fcDeleteAllBtn')?.addEventListener('click',async()=>{
@@ -1863,6 +1887,69 @@ $('fcDbList')?.addEventListener('click',async e=>{
 fcRefreshSpecialtySelects();
 
 makeToolbar();state.drafts=[makeBlankQuestion(1)];renderForm();renderSummaryPreview();
+
+(function initEditorAuthGate(){
+  const PEPPER='hzmed_v2_pepper_9f4a::';
+  const DEF_HASH='a8fef0b23c8e285a26d3e66ee789112a60affd8c6e5d24e76536fbedb272931c';
+  const CUSTOM_KEY='hfoqo_auth_custom_hash_v2';
+  const GUARD_KEY='hfoqo_auth_guard_v2';
+  const gate=$('hzEditorAuthGate'), shell=$('hzEditorShell'), form=$('hzEditorAuthForm'), inp=$('hzEditorAuthInput'), err=$('hzEditorAuthErr'), tgl=$('hzEditorAuthToggle'), btn=$('hzEditorAuthSubmit');
+  function unlock(){ if(gate)gate.classList.add('hidden'); if(shell)shell.classList.remove('hidden'); }
+  try{ if(sessionStorage.getItem('hfoqo_logged_in')==='1'){ unlock(); return; } }catch{}
+  async function digestPwd(raw){
+    const txt=PEPPER+String(raw||'').trim();
+    if(window.crypto&&crypto.subtle){
+      try{
+        const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));
+        return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');
+      }catch{}
+    }
+    const r=(v,a)=>(v>>>a)|(v<<(32-a)),bytes=new TextEncoder().encode(txt),w=new Array(64),words=[];
+    for(let i=0;i<bytes.length;i++)words[i>>2]|=bytes[i]<<(24-(i%4)*8);
+    const bl=bytes.length*8;words[bl>>5]|=0x80<<(24-bl%32);words[(((bl+64)>>9)<<4)+15]=bl;
+    const h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    const k=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+    for(let j=0;j<words.length;j+=16){
+      for(let i=0;i<64;i++)w[i]=i<16?(words[j+i]||0):((w[i-16]+((r(w[i-15],7)^r(w[i-15],18)^(w[i-15]>>>3)))+w[i-7]+((r(w[i-2],17)^r(w[i-2],19)^(w[i-2]>>>10))))|0);
+      let [a,b,c,d,e,f,g,hh]=h;
+      for(let i=0;i<64;i++){const t1=(hh+(r(e,6)^r(e,11)^r(e,25))+((e&f)^((~e)&g))+k[i]+w[i])|0,t2=((r(a,2)^r(a,13)^r(a,22))+((a&b)^(a&c)^(b&c)))|0;hh=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;}
+      [a,b,c,d,e,f,g,hh].forEach((v,idx)=>{h[idx]=(h[idx]+v)|0;});
+    }
+    return h.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('');
+  }
+  tgl?.addEventListener('click',()=>{ if(!inp)return; const show=inp.type==='password'; inp.type=show?'text':'password'; tgl.textContent=show?'Ocultar':'Ver'; });
+  form?.addEventListener('submit',async e=>{
+    e.preventDefault();
+    let g={fails:0,lockedUntil:0}; try{g=JSON.parse(localStorage.getItem(GUARD_KEY)||'{}');}catch{}
+    if(Number(g.lockedUntil||0)>Date.now()){ const s=Math.ceil((g.lockedUntil-Date.now())/1000); err.textContent=`Bloqueio temporário: aguarde ${s}s.`; err.classList.remove('hidden'); return; }
+    const pwd=String(inp?.value||'').trim(); if(!pwd){err.textContent='Digite a senha.';err.classList.remove('hidden');return;}
+    btn.disabled=true; btn.textContent='Verificando…'; err.classList.add('hidden');
+    try{
+      const dig=await digestPwd(pwd);
+      let ok=false, srvUsed=false, srvMsg='';
+      try{
+        const r=await apiCall('verifyAuthPassword',{digest:dig,clientKey:'editor_client'},12000);
+        if(r&&r.ok&&r.authenticated){ ok=true; srvUsed=true; try{localStorage.setItem(CUSTOM_KEY,dig);}catch{} }
+        else if(r&&(r.locked||r.error==='Senha incorreta.')){ srvUsed=true; srvMsg=r.error||'Senha incorreta.'; }
+      }catch{}
+      if(!srvUsed){
+        let cust=''; try{cust=String(localStorage.getItem(CUSTOM_KEY)||'').trim();}catch{}
+        const exp=/^[0-9a-f]{64}$/i.test(cust)?cust:DEF_HASH;
+        ok=Boolean(dig&&dig===exp);
+      }
+      if(ok){
+        try{localStorage.setItem(GUARD_KEY,JSON.stringify({fails:0,lockedUntil:0}));sessionStorage.setItem('hfoqo_logged_in','1');}catch{}
+        inp.value=''; unlock();
+      }else{
+        const fails=(Number(g.fails)||0)+1;
+        const lockMs=fails>=10?300000:(fails>=5?30000:0);
+        try{localStorage.setItem(GUARD_KEY,JSON.stringify({fails,lockedUntil:lockMs?Date.now()+lockMs:0}));}catch{}
+        err.textContent=srvMsg||(lockMs?'Muitas tentativas incorretas. Aguarde 30s.':'Senha incorreta.');
+        err.classList.remove('hidden');
+      }
+    }finally{ btn.disabled=false; btn.textContent='Desbloquear Editor'; }
+  });
+})();
 </script>
 </body>
 </html>
