@@ -626,6 +626,18 @@ function isPaperWhiteCssColor(value){
   if(!rgb&&(m=raw.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i)))rgb=[Number(m[1]),Number(m[2]),Number(m[3])];
   return !!rgb&&rgb.every(channel=>channel>=242);
 }
+function isCopiedDarkOrNeutralUiBg(value){
+  const raw=String(value||'').trim().toLowerCase().replace(/\s*!important\s*$/,'');
+  if(!raw||raw==='transparent'||raw==='inherit'||raw==='initial'||raw==='unset')return false;
+  if(['black','#000','#000000','#111','#111111','#1a1a1a','#191919','#1f2023','#202124'].includes(raw))return true;
+  let rgb=null,m;
+  if((m=raw.match(/^#([0-9a-f]{3})$/i)))rgb=m[1].split('').map(ch=>parseInt(ch+ch,16));
+  else if((m=raw.match(/^#([0-9a-f]{6})(?:[0-9a-f]{2})?$/i)))rgb=[parseInt(m[1].slice(0,2),16),parseInt(m[1].slice(2,4),16),parseInt(m[1].slice(4,6),16)];
+  else if((m=raw.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i)))rgb=[Number(m[1]),Number(m[2]),Number(m[3])];
+  if(!rgb)return false;
+  const maxC=Math.max(...rgb),minC=Math.min(...rgb);
+  return minC>=232||maxC<=95||(maxC-minC)<=36;
+}
 function isCopiedDefaultBlack(value){
   const raw=String(value||'').trim().toLowerCase();
   if(!raw)return false;
@@ -638,12 +650,15 @@ function isCopiedDefaultBlack(value){
 function stripOfficeWhiteBackgrounds(root){
   const visit=(node,inheritedWhite=false)=>{
     if(!node||node.nodeType!==1)return;
+    const tag=node.tagName.toUpperCase();
     const style=node.style;
+    const isKeepCard=tag==='MARK'||tag==='SECTION'||tag==='BLOCKQUOTE'||(tag==='DIV'&&Boolean(style.border||style.borderLeft||style.borderColor)&&Boolean(style.padding));
     const bgColor=style.backgroundColor||'';
     const bg=style.background||'';
     const ownWhite=isPaperWhiteCssColor(bgColor)||isPaperWhiteCssColor(bg);
-    const ownNonWhite=!!(bgColor||bg)&&!ownWhite;
-    if(ownWhite){style.removeProperty('background');style.removeProperty('background-color');}
+    const ownCopiedUi=!isKeepCard&&(isCopiedDarkOrNeutralUiBg(bgColor)||isCopiedDarkOrNeutralUiBg(bg));
+    const ownNonWhite=!!(bgColor||bg)&&!ownWhite&&!ownCopiedUi;
+    if(ownWhite||ownCopiedUi){style.removeProperty('background');style.removeProperty('background-color');node.removeAttribute('bgcolor');}
     const whiteContext=ownWhite||(inheritedWhite&&!ownNonWhite);
     if(whiteContext){
       if(isCopiedDefaultBlack(style.color))style.removeProperty('color');
