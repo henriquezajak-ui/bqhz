@@ -157,7 +157,14 @@
 
   <section id="paneDatabase" class="hidden space-y-5">
     <div class="panel p-4 md:p-5">
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-4"><div><div class="text-xl font-black">Banco de Dados · Gerenciamento</div><p class="text-sm muted mt-1">Edite questões já publicadas, altere gabarito/comentário/imagens ou exclua questão/prova inteira.</p></div><button class="btn primary" id="reloadDb">↻ Carregar banco remoto</button></div>
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div><div class="text-xl font-black">Banco de Dados · Gerenciamento</div><p class="text-sm muted mt-1">Provas recolhidas em menu expansível. Clique no cabeçalho da prova para expandir e editar questões.</p></div>
+        <div class="flex flex-wrap gap-2">
+          <button class="btn secondary" id="dbExpandAllBtn" type="button">▾ Expandir todas</button>
+          <button class="btn secondary" id="dbCollapseAllBtn" type="button">▴ Recolher todas</button>
+          <button class="btn primary" id="reloadDb">↻ Carregar banco remoto</button>
+        </div>
+      </div>
       <div class="grid two gap-3" style="grid-template-columns:1.2fr .8fr"><input class="field" id="dbSearch" placeholder="Pesquisar prova, enunciado, especialidade ou tema..."><select class="field" id="dbSpecialtyFilter"><option value="">Todas as especialidades</option></select></div>
       <div id="dbStatus" class="status mt-3">Banco remoto ainda não carregado.</div>
     </div>
@@ -239,6 +246,18 @@
           <textarea id="fcQuestionInput" class="field" rows="3" placeholder="Ex: Como se define a síndrome torácica aguda (STA)?"></textarea>
         </div>
 
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+            <label class="label text-xs font-bold m-0">Imagem na frente <span class="tiny muted">(opcional · ex: RX, ECG, lesão)</span></label>
+            <div class="flex gap-1.5">
+              <button class="btn secondary !py-1 !px-2.5 text-xs" id="fcChooseImageBtn" type="button">🖼 Anexar imagem</button>
+              <button class="btn ghost !py-1 !px-2 text-xs hidden" id="fcClearImageBtn" type="button">✕ Remover</button>
+            </div>
+          </div>
+          <input id="fcImageInput" class="field text-xs" placeholder="Cole uma URL de imagem (https://...) ou clique em Anexar imagem (redimensionada automaticamente)">
+          <input type="file" id="fcImageFileInput" accept="image/*" class="hidden">
+        </div>
+
         <div class="grid md:grid-cols-2 gap-3">
           <div>
             <label class="label block text-xs font-bold mb-1">Alternativa 1 <span class="tiny muted">(opcional · dica do ?)</span></label>
@@ -285,7 +304,12 @@
                 <span id="fcPreviewFrontBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full">CM · Tema</span>
                 <span id="fcPreviewHintDot" class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold" style="border:1px solid #dc2626;color:#dc2626">?</span>
               </div>
-              <div id="fcPreviewQuestion" class="text-sm font-medium text-center my-2">Pergunta do flashcard…</div>
+              <div class="my-2 flex-1 flex flex-col items-center justify-center gap-2 min-h-0">
+                <div id="fcPreviewQuestion" class="text-sm font-medium text-center">Pergunta do flashcard…</div>
+                <div id="fcPreviewFrontImgWrap" class="hidden w-full flex justify-center">
+                  <img id="fcPreviewFrontImg" alt="Preview imagem" class="max-h-24 w-auto max-w-full object-contain rounded-lg border border-white/15 bg-black/30">
+                </div>
+              </div>
               <div id="fcPreviewFrontSpec" class="text-[11px] opacity-80">Clínica Médica</div>
             </div>
           </div>
@@ -559,7 +583,7 @@ const API_URL='https://script.google.com/macros/s/AKfycbwIqQ4FZngXTUjbgJgrJ_kG6P
 const BANK_TOKEN='a276e6f7346547f3a323c4a10267e483e6a18025ab904e33';
 const ALLOWED_TAGS=new Set(['P','BR','DIV','SPAN','H1','H2','H3','H4','H5','H6','UL','OL','LI','TABLE','CAPTION','COLGROUP','COL','THEAD','TBODY','TFOOT','TR','TD','TH','IMG','STRONG','EM','B','I','U','S','SUP','SUB','A','MARK','BLOCKQUOTE','HR','SMALL','CODE','PRE','FONT','CENTER']);
 const REMOVE_CONTENT=new Set(['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','FORM','INPUT','BUTTON','TEXTAREA','SELECT','OPTION','META','LINK','SVG','VIDEO','AUDIO']);
-const state={drafts:[],index:0,exams:[],dbLoaded:false,editingExamId:'',editingQuestionId:'',editingExam:null,previewAnswered:false,activeTab:'editor',lastEditor:null,loading:false,summaries:[],summariesLoaded:false,editingSummaryId:'',flashcards:[],flashcardsLoaded:false,editingFlashcardId:'',fcSelectedIds:new Set(),fcOpenSpecs:new Set(),fcBatchPreviewItems:[],fcPreviewFlipAll:false,fcPreviewFlippedIdx:new Set()};
+const state={drafts:[],index:0,exams:[],dbLoaded:false,editingExamId:'',editingQuestionId:'',editingExam:null,previewAnswered:false,activeTab:'editor',lastEditor:null,loading:false,summaries:[],summariesLoaded:false,editingSummaryId:'',openDbExamIds:new Set(),flashcards:[],flashcardsLoaded:false,editingFlashcardId:'',fcSelectedIds:new Set(),fcOpenSpecs:new Set(),fcBatchPreviewItems:[],fcPreviewFlipAll:false,fcPreviewFlippedIdx:new Set()};
 const $=id=>document.getElementById(id);
 function status(message,type=''){const el=$('editorStatus');el.className='status mt-4'+(type?' '+type:'');el.textContent=message;}
 function dbStatus(message,type=''){const el=$('dbStatus');el.className='status mt-3'+(type?' '+type:'');el.textContent=message;}
@@ -1193,7 +1217,11 @@ async function loadRemoteDatabase(){dbStatus('Conectando ao banco oficial…');$
  }catch(e){dbStatus(`${e.message} Confira se o Code.gs integrado foi publicado nesta implantação do Web App.`,'err');}finally{$('reloadDb').disabled=false;$('reloadDbTop').disabled=false;}}
 function renderDatabase(){const q=$('dbSearch').value.trim().toLowerCase(),specialtyFilter=$('dbSpecialtyFilter').value;const root=$('dbExamList');root.innerHTML='';const specialties=new Set();state.exams.forEach(ex=>ex.questions.forEach(item=>{const path=String(item.theme||item.tema||'').split('|').map(x=>x.trim()).filter(Boolean);const special=path[0]||item.specialty||'Não classificada';specialties.add(special);}));const select=$('dbSpecialtyFilter'),old=select.value;select.innerHTML='<option value="">Todas as especialidades</option>'+[...specialties].sort().map(x=>`<option>${esc(x)}</option>`).join('');if([...specialties].includes(old))select.value=old;
   state.exams.forEach(exam=>{const filtered=exam.questions.filter(item=>{const path=String(item.theme||item.tema||'').split('|').map(x=>x.trim());const spec=path[0]||item.specialty||'Não classificada';const hay=`${exam.title} ${exam.institution} ${item.stem||item.enunciado} ${item.theme} ${spec}`.toLowerCase();return (!q||hay.includes(q))&&(!specialtyFilter||spec===specialtyFilter);});if(!filtered.length)return;
-    const card=document.createElement('section');card.className='exam-card';const scope=exam.moduleScope||'shared';card.innerHTML=`<div class="flex flex-wrap items-start justify-between gap-3 mb-3"><div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><h2 class="text-base font-black">${esc(exam.title||'Prova sem título')}</h2><span class="pill">${scope==='database'?'SOMENTE BANCO':scope==='shared'?'COMPARTILHADA':'HZ'}</span></div><div class="text-xs muted mt-1">${esc(exam.institution||'Origem não informada')} ${exam.year?'· '+esc(exam.year):''} · ${exam.questions.length} questão(ões)</div></div><button type="button" class="btn danger" data-delete-exam="${esc(exam.id)}">Excluir prova inteira</button></div><div class="space-y-2">${filtered.map(item=>{const qIdx=exam.questions.indexOf(item);const path=String(item.theme||item.tema||'').split('|').map(x=>x.trim()).filter(Boolean);return `<div class="rounded-xl p-3 flex flex-wrap items-center gap-3" style="background:#0d1424;border:1px solid #22304a"><div class="min-w-0 flex-1"><div class="text-xs text-blue-300 font-black">Questão ${esc(item.number||'—')} · ${esc(path[0]||item.specialty||'Não classificada')}</div><div class="text-sm font-bold mt-1">${esc(cleanTextFromHtml(item.stem||item.enunciado).slice(0,170))}</div><div class="tiny muted mt-1">${esc(path.slice(1).join(' › ')||'Sem subtema')} · Gabarito ${esc(item.answerKey||item.gabarito||'—')}</div></div><button type="button" class="btn secondary" data-edit-question="1" data-exam-id="${esc(exam.id)}" data-question-id="${esc(item.id??'')}" data-question-index="${qIdx}">Editar</button><button type="button" class="btn danger" data-delete-question="1" data-exam-id="${esc(exam.id)}" data-question-id="${esc(item.id??'')}" data-question-index="${qIdx}">Excluir questão</button></div>`;}).join('')}</div>`;root.appendChild(card);
+    const eid=String(exam.id);const isOpen=state.openDbExamIds.has(eid)||!!q||!!specialtyFilter;
+    const card=document.createElement('section');card.className='exam-card !p-0 overflow-hidden';const scope=exam.moduleScope||'shared';
+    const questionsHtml=isOpen?`<div class="p-3.5 pt-2 space-y-2 border-t border-white/10">${filtered.map(item=>{const qIdx=exam.questions.indexOf(item);const path=String(item.theme||item.tema||'').split('|').map(x=>x.trim()).filter(Boolean);return `<div class="rounded-xl p-3 flex flex-wrap items-center gap-3" style="background:#0d1424;border:1px solid #22304a"><div class="min-w-0 flex-1"><div class="text-xs text-blue-300 font-black">Questão ${esc(item.number||'—')} · ${esc(path[0]||item.specialty||'Não classificada')}</div><div class="text-sm font-bold mt-1">${esc(cleanTextFromHtml(item.stem||item.enunciado).slice(0,170))}</div><div class="tiny muted mt-1">${esc(path.slice(1).join(' › ')||'Sem subtema')} · Gabarito ${esc(item.answerKey||item.gabarito||'—')}</div></div><button type="button" class="btn secondary" data-edit-question="1" data-exam-id="${esc(exam.id)}" data-question-id="${esc(item.id??'')}" data-question-index="${qIdx}">Editar</button><button type="button" class="btn danger" data-delete-question="1" data-exam-id="${esc(exam.id)}" data-question-id="${esc(item.id??'')}" data-question-index="${qIdx}">Excluir questão</button></div>`;}).join('')}</div>`:'';
+    card.innerHTML=`<div class="p-3.5 flex flex-wrap items-center justify-between gap-3 cursor-pointer hover:bg-white/[0.02]" data-toggle-db-exam="${esc(eid)}" style="border-left:4px solid #3b82f6"><div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2"><h2 class="text-base font-black">${esc(exam.title||'Prova sem título')}</h2><span class="pill">${scope==='database'?'SOMENTE BANCO':scope==='shared'?'COMPARTILHADA':'HZ'}</span><span class="badge">${filtered.length}${filtered.length!==exam.questions.length?' / '+exam.questions.length:''} questão(ões)</span></div><div class="text-xs muted mt-1">${esc(exam.institution||'Origem não informada')} ${exam.year?'· '+esc(exam.year):''}</div></div><div class="flex items-center gap-2 shrink-0" onclick="event.stopPropagation()"><button type="button" class="btn secondary !py-1.5 !px-3 text-xs" data-toggle-db-exam="${esc(eid)}">${isOpen?'Ocultar ▲':'Abrir ▼'}</button><button type="button" class="btn danger !py-1.5 !px-3 text-xs" data-delete-exam="${esc(exam.id)}">Excluir prova</button></div></div>${questionsHtml}`;
+    root.appendChild(card);
   });if(!root.children.length)root.innerHTML='<div class="panel p-8 text-center text-sm muted">Nenhuma questão corresponde à busca atual.</div>';}
 function resolveExamAndQuestion(examId,questionId,questionIndex){
   const exam=state.exams.find(x=>String(x.id)===String(examId));
@@ -1417,7 +1445,11 @@ $('parseText').addEventListener('click',parsePastedText);$('clearPaste').addEven
 $('stemEditor').addEventListener('input',()=>{syncCurrentForm();});$('commentEditor').addEventListener('input',()=>{syncCurrentForm();});$('stemEditor').addEventListener('focus',e=>state.lastEditor=e.currentTarget);$('commentEditor').addEventListener('focus',e=>state.lastEditor=e.currentTarget);
 ['questionNumber','sourceName','year','themePath','videoUrl','groupTitle'].forEach(id=>$(id).addEventListener('input',()=>syncCurrentForm()));$('shareWithBqhz').addEventListener('change',()=>{});
 $('refreshPreview').addEventListener('click',renderPreview);$('togglePreviewAnswer').addEventListener('click',()=>{state.previewAnswered=true;renderPreview();});$('hidePreviewAnswer').addEventListener('click',()=>{state.previewAnswered=false;renderPreview();});$('saveQuestions').addEventListener('click',saveDrafts);$('newQuestion').addEventListener('click',addQuestion);$('validateQuestion').addEventListener('click',validateAll);$('reloadDb').addEventListener('click',loadRemoteDatabase);$('reloadDbTop').addEventListener('click',loadRemoteDatabase);$('dbSearch').addEventListener('input',renderDatabase);$('dbSpecialtyFilter').addEventListener('change',renderDatabase);
+$('dbExpandAllBtn')?.addEventListener('click',()=>{state.exams.forEach(x=>state.openDbExamIds.add(String(x.id)));renderDatabase();});
+$('dbCollapseAllBtn')?.addEventListener('click',()=>{state.openDbExamIds.clear();renderDatabase();});
 $('dbExamList').addEventListener('click',e=>{
+  const tog=e.target.closest('[data-toggle-db-exam]');
+  if(tog&&!e.target.closest('[data-delete-exam]')){const eid=String(tog.dataset.toggleDbExam);if(state.openDbExamIds.has(eid))state.openDbExamIds.delete(eid);else state.openDbExamIds.add(eid);renderDatabase();return;}
   const delExam=e.target.closest('[data-delete-exam]');
   if(delExam){deleteExam(delExam.dataset.deleteExam);return;}
   const edit=e.target.closest('[data-edit-question]');
@@ -1515,8 +1547,10 @@ function fcNormalizeCard(raw,idx=0){
   }
   const answerText=hasOptions?((rawAns&&rawAns!=='A'&&rawAns!=='B')?rawAns:((correct===1?option2:option1)||rawAns)):rawAns;
   const concept=String(item.concept||item.conceitoChave||item.conceito||item.explanation||'').trim();
+  const rawImg=String(item.imageUrl||item.image||item.imagem||item.img||'').trim();
+  const imageUrl=safeUrl(rawImg,true)?rawImg:'';
   const id=String(item.id||item.cardId||`fc_${idx}`).trim();
-  return{id,specialty,theme,question,option1,option2,hasOptions,correct,answerText,concept,active:item.active!==false,updatedAt:String(item.updatedAt||'')};
+  return{id,specialty,theme,question,option1,option2,hasOptions,correct,answerText,concept,imageUrl,active:item.active!==false,updatedAt:String(item.updatedAt||'')};
 }
 function fcStatus(message,type=''){const el=$('fcStatus');if(!el)return;el.className='status mt-4'+(type?' '+type:'');el.textContent=message;}
 function setFcProgress({visible=true,percent=0,label='',detail='',mode='active'}={}){
@@ -1556,6 +1590,13 @@ function fcRenderLivePreview(){
   const spec=fcGetFormSpecialty(),meta=fcSpecMeta(spec),theme=String($('fcThemeInput')?.value||'').trim()||'Tema';
   const question=String($('fcQuestionInput')?.value||'').trim()||'Pergunta do flashcard…',opt1=String($('fcOpt1Input')?.value||'').trim(),opt2=String($('fcOpt2Input')?.value||'').trim();
   const answer=String($('fcAnswerInput')?.value||'').trim()||'Resposta correta…',concept=String($('fcConceptInput')?.value||'').trim();
+  const rawImg=String($('fcImageInput')?.value||'').trim();
+  const validImg=safeUrl(rawImg,true)?rawImg:'';
+  if($('fcClearImageBtn'))$('fcClearImageBtn').classList.toggle('hidden',!rawImg);
+  if($('fcPreviewFrontImgWrap')&&$('fcPreviewFrontImg')){
+    $('fcPreviewFrontImgWrap').classList.toggle('hidden',!validImg);
+    if(validImg)$('fcPreviewFrontImg').src=validImg;else $('fcPreviewFrontImg').removeAttribute('src');
+  }
   if($('fcPreviewFrontInner'))$('fcPreviewFrontInner').style.borderColor=meta.color;
   if($('fcPreviewBackInner'))$('fcPreviewBackInner').style.borderColor=meta.color;
   if($('fcPreviewBackRule'))$('fcPreviewBackRule').style.background=meta.color;
@@ -1569,7 +1610,7 @@ function fcRenderLivePreview(){
 }
 function fcResetForm(){
   state.editingFlashcardId='';if($('fcFormHeading'))$('fcFormHeading').textContent='Criar novo flashcard';if($('fcSaveBtn'))$('fcSaveBtn').textContent='💾 Salvar flashcard';
-  ['fcNewSpecialtyInput','fcThemeInput','fcQuestionInput','fcOpt1Input','fcOpt2Input','fcAnswerInput','fcConceptInput'].forEach(id=>{if($(id))$(id).value='';});
+  ['fcNewSpecialtyInput','fcThemeInput','fcQuestionInput','fcImageInput','fcOpt1Input','fcOpt2Input','fcAnswerInput','fcConceptInput'].forEach(id=>{if($(id))$(id).value='';});
   fcUpdateSpecialtyBadgeAndThemes();
 }
 function fcLoadCardIntoForm(id){
@@ -1577,6 +1618,7 @@ function fcLoadCardIntoForm(id){
   state.editingFlashcardId=card.id;if($('fcFormHeading'))$('fcFormHeading').textContent='Editando flashcard';if($('fcSaveBtn'))$('fcSaveBtn').textContent='💾 Atualizar flashcard';
   const sel=$('fcSpecialtySelect');if(sel){const has=Array.from(sel.options).some(o=>o.value===card.specialty);sel.value=has?card.specialty:'__NEW__';if($('fcNewSpecialtyInput'))$('fcNewSpecialtyInput').value=has?'':card.specialty;}
   if($('fcThemeInput'))$('fcThemeInput').value=card.theme;if($('fcQuestionInput'))$('fcQuestionInput').value=card.question;
+  if($('fcImageInput'))$('fcImageInput').value=card.imageUrl||'';
   if($('fcOpt1Input'))$('fcOpt1Input').value=card.option1;if($('fcOpt2Input'))$('fcOpt2Input').value=card.option2;
   if($('fcAnswerInput'))$('fcAnswerInput').value=card.answerText;if($('fcConceptInput'))$('fcConceptInput').value=card.concept;
   fcUpdateSpecialtyBadgeAndThemes();$('paneFlashcards')?.scrollIntoView({behavior:'smooth',block:'start'});
@@ -1605,7 +1647,7 @@ function fcRenderDatabase(){
   });
   container.innerHTML=Array.from(bySpec.values()).map(sg=>{
     const specKey=sg.specialty,isOpen=state.fcOpenSpecs.has(specKey)||bySpec.size<=3||!!String($('fcDbSearch')?.value||'').trim();
-    const themesHtml=Array.from(sg.themes.entries()).map(([themeName,cards])=>`<div class="rounded-xl border border-white/10 bg-black/25 p-3 space-y-2.5"><div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10"><div class="flex items-center gap-2"><span class="font-bold text-sm">${fcEsc(themeName)}</span><span class="badge">${cards.length} card(s)</span></div><button class="btn secondary !py-1 !px-2.5 text-xs" type="button" data-fc-rename-theme="${fcEsc(specKey)}|||${fcEsc(themeName)}">✏ Renomear / Mover tema</button></div><div class="space-y-2">${cards.map(c=>`<div class="rounded-xl p-3 border border-white/10 bg-white/5 flex flex-wrap sm:flex-nowrap items-start justify-between gap-3"><div class="flex items-start gap-2.5 min-w-0 flex-1"><input type="checkbox" class="mt-1 shrink-0" data-fc-check="${fcEsc(c.id)}" ${state.fcSelectedIds.has(c.id)?'checked':''}><div class="min-w-0 flex-1 space-y-1"><div class="text-sm font-bold leading-snug">${fcEsc(c.question)}</div><div class="text-xs text-emerald-300 font-semibold">↳ ${fcEsc(c.answerText)}</div>${c.hasOptions?`<div class="text-[11px] muted">? Dicas: 1) ${fcEsc(c.option1)} | 2) ${fcEsc(c.option2)}</div>`:''}${c.concept?`<div class="text-[11px] muted line-clamp-2">Conceito-chave: ${fcEsc(c.concept)}</div>`:''}</div></div><div class="flex items-center gap-1.5 shrink-0"><button class="btn secondary !py-1 !px-2.5 text-xs" type="button" data-fc-edit="${fcEsc(c.id)}">✎ Editar</button><button class="btn danger !py-1 !px-2.5 text-xs" type="button" data-fc-del="${fcEsc(c.id)}">🗑</button></div></div>`).join('')}</div></div>`).join('');
+    const themesHtml=Array.from(sg.themes.entries()).map(([themeName,cards])=>`<div class="rounded-xl border border-white/10 bg-black/25 p-3 space-y-2.5"><div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10"><div class="flex items-center gap-2"><span class="font-bold text-sm">${fcEsc(themeName)}</span><span class="badge">${cards.length} card(s)</span></div><button class="btn secondary !py-1 !px-2.5 text-xs" type="button" data-fc-rename-theme="${fcEsc(specKey)}|||${fcEsc(themeName)}">✏ Renomear / Mover tema</button></div><div class="space-y-2">${cards.map(c=>`<div class="rounded-xl p-3 border border-white/10 bg-white/5 flex flex-wrap sm:flex-nowrap items-start justify-between gap-3"><div class="flex items-start gap-2.5 min-w-0 flex-1"><input type="checkbox" class="mt-1 shrink-0" data-fc-check="${fcEsc(c.id)}" ${state.fcSelectedIds.has(c.id)?'checked':''}><div class="min-w-0 flex-1 space-y-1"><div class="text-sm font-bold leading-snug">${fcEsc(c.question)}</div>${c.imageUrl?`<img src="${fcEsc(c.imageUrl)}" alt="Imagem" class="max-h-20 w-auto rounded-lg border border-white/15 bg-black/30 my-1">`:''}<div class="text-xs text-emerald-300 font-semibold">↳ ${fcEsc(c.answerText)}</div>${c.hasOptions?`<div class="text-[11px] muted">? Dicas: 1) ${fcEsc(c.option1)} | 2) ${fcEsc(c.option2)}</div>`:''}${c.concept?`<div class="text-[11px] muted line-clamp-2">Conceito-chave: ${fcEsc(c.concept)}</div>`:''}</div></div><div class="flex items-center gap-1.5 shrink-0"><button class="btn secondary !py-1 !px-2.5 text-xs" type="button" data-fc-edit="${fcEsc(c.id)}">✎ Editar</button><button class="btn danger !py-1 !px-2.5 text-xs" type="button" data-fc-del="${fcEsc(c.id)}">🗑</button></div></div>`).join('')}</div></div>`).join('');
     return `<div class="exam-card"><div class="p-3.5 flex flex-wrap items-center justify-between gap-2 cursor-pointer" data-fc-toggle-spec="${fcEsc(specKey)}" style="border-left:4px solid ${sg.meta.color}"><div class="flex items-center gap-2.5"><span style="display:inline-block;width:11px;height:11px;border-radius:999px;background:${sg.meta.color}"></span><span class="font-black text-base">${fcEsc(specKey)}</span><span class="badge">${sg.meta.code} · ${sg.count} card(s) · ${sg.themes.size} tema(s)</span></div><div class="flex items-center gap-2" onclick="event.stopPropagation()"><button class="btn secondary !py-1 !px-2.5 text-xs" type="button" data-fc-rename-spec="${fcEsc(specKey)}">✏ Renomear especialidade</button><button class="btn secondary !py-1 !px-2 text-xs" type="button" data-fc-toggle-spec="${fcEsc(specKey)}">${isOpen?'Ocultar ▲':'Abrir ▼'}</button></div></div>${isOpen?`<div class="p-3.5 pt-1 space-y-3 border-t border-white/10">${themesHtml}</div>`:''}</div>`;
   }).join('');
 }
@@ -1671,7 +1713,7 @@ function fcExtractCardsFromRows(rows){
   const idxSpec=findCol(['especialidade','specialty','categoria','area']),idxTheme=findCol(['tema','theme','subarea','badge','assunto','topico']);
   const idxQ=findCol(['pergunta','question','enunciado','titulo','frente']),idxO1=findCol(['alternativa 1','alt 1','opcao 1','option 1']);
   const idxO2=findCol(['alternativa 2','alt 2','opcao 2','option 2']),idxAns=findCol(['resposta correta','resposta','gabarito','answer','verso']);
-  const idxCon=findCol(['conceito-chave','conceito chave','conceito','concept','explicacao','comentario']);
+  const idxCon=findCol(['conceito-chave','conceito chave','conceito','concept','explicacao','comentario']),idxImg=findCol(['imagem','image','imageurl','img','foto']);
   if(idxQ===-1||idxAns===-1)throw new Error('Cabeçalho da planilha sem colunas "Pergunta" e "Resposta".');
   const specOverride=$('fcImportSpecMode')?.value||'__KEEP__',defaultTheme=String($('fcImportDefaultTheme')?.value||'').trim()||'Revalida INEP';
   const out=[];
@@ -1680,7 +1722,8 @@ function fcExtractCardsFromRows(rows){
     const question=String(row[idxQ]??'').trim(),answerText=String(row[idxAns]??'').trim();
     if(!question||!answerText)continue;
     const rawSpec=idxSpec>=0?String(row[idxSpec]??'').trim():'';
-    out.push({specialty:specOverride==='__KEEP__'?(rawSpec||fcGetFormSpecialty()||'Geral'):specOverride,theme:(idxTheme>=0?String(row[idxTheme]??'').trim():'')||defaultTheme,question,option1:idxO1>=0?String(row[idxO1]??'').trim():'',option2:idxO2>=0?String(row[idxO2]??'').trim():'',answerText,concept:idxCon>=0?String(row[idxCon]??'').trim():''});
+    const rawImg=idxImg>=0?String(row[idxImg]??'').trim():'';
+    out.push({specialty:specOverride==='__KEEP__'?(rawSpec||fcGetFormSpecialty()||'Geral'):specOverride,theme:(idxTheme>=0?String(row[idxTheme]??'').trim():'')||defaultTheme,question,imageUrl:safeUrl(rawImg,true)?rawImg:'',option1:idxO1>=0?String(row[idxO1]??'').trim():'',option2:idxO2>=0?String(row[idxO2]??'').trim():'',answerText,concept:idxCon>=0?String(row[idxCon]??'').trim():''});
   }
   return out;
 }
@@ -1702,15 +1745,16 @@ function fcParsePastedText(raw){
   if(current.some(l=>l.trim()))blocks.push(current);
   const cards=[];
   blocks.forEach(blockLines=>{
-    const rec={specialty:defaultSpec,theme:defaultTheme,question:'',option1:'',option2:'',answerText:'',concept:''};
+    const rec={specialty:defaultSpec,theme:defaultTheme,question:'',imageUrl:'',option1:'',option2:'',answerText:'',concept:''};
     let activeField='';
     blockLines.forEach(rawLine=>{
-      const m=rawLine.match(/^\s*(especialidade|categoria|tema|assunto|subarea|subárea|pergunta|enunciado|frente|p|alternativa\s*1|alt\s*1|op[cç][aã]o\s*1|a|alternativa\s*2|alt\s*2|op[cç][aã]o\s*2|b|resposta(?:\s+correta)?|gabarito|verso|r|conceito(?:-chave|\s*chave)?|explica[cç][aã]o)\s*:\s*(.*)$/i);
+      const m=rawLine.match(/^\s*(especialidade|categoria|tema|assunto|subarea|subárea|pergunta|enunciado|frente|p|imagem|image|img|foto|alternativa\s*1|alt\s*1|op[cç][aã]o\s*1|a|alternativa\s*2|alt\s*2|op[cç][aã]o\s*2|b|resposta(?:\s+correta)?|gabarito|verso|r|conceito(?:-chave|\s*chave)?|explica[cç][aã]o)\s*:\s*(.*)$/i);
       if(m){
         const k=fcNorm(m[1]),val=String(m[2]||'').trim();
         if(k.startsWith('especialidade')||k.startsWith('categoria')){activeField='specialty';if(val&&specOverride==='__KEEP__')rec.specialty=val;}
         else if(k.startsWith('tema')||k.startsWith('assunto')||k.startsWith('subarea')){activeField='theme';if(val)rec.theme=val;}
         else if(k.startsWith('pergunta')||k.startsWith('enunciado')||k==='frente'||k==='p'){activeField='question';rec.question=val;}
+        else if(k.startsWith('imagem')||k==='image'||k==='img'||k==='foto'){activeField='imageUrl';if(safeUrl(val,true))rec.imageUrl=val;}
         else if(k.includes('1')||k==='a'){activeField='option1';rec.option1=val;}
         else if(k.includes('2')||k==='b'){activeField='option2';rec.option2=val;}
         else if(k.startsWith('resposta')||k.startsWith('gabarito')||k==='verso'||k==='r'){activeField='answerText';rec.answerText=val;}
@@ -1748,7 +1792,7 @@ function fcRenderBatchPreuploadPreview(items){
       <div class="text-xs leading-relaxed my-1 flex-1 flex flex-col justify-center">
         ${showBack
           ? `<div class="font-bold text-[#111827]">✓ ${fcEsc(c.answerText)}</div>${c.concept?`<div class="text-[11px] text-gray-700 mt-1.5 pt-1.5 border-t border-black/15">${fcEsc(c.concept)}</div>`:''}`
-          : `<div class="font-medium text-center">${fcEsc(c.question)}</div>${c.option1&&c.option2?`<div class="mt-2 text-[10px] text-blue-300 opacity-85 text-center">? Dicas: ${fcEsc(c.option1)} / ${fcEsc(c.option2)}</div>`:''}`
+          : `<div class="font-medium text-center">${fcEsc(c.question)}</div>${c.imageUrl?`<img src="${fcEsc(c.imageUrl)}" alt="Imagem" class="max-h-20 w-auto max-w-full object-contain rounded-lg mx-auto mt-1.5 border border-white/15 bg-black/30">`:''}${c.option1&&c.option2?`<div class="mt-2 text-[10px] text-blue-300 opacity-85 text-center">? Dicas: ${fcEsc(c.option1)} / ${fcEsc(c.option2)}</div>`:''}`
         }
       </div>
       <div class="text-[10px] font-bold opacity-75 border-t pt-1 flex justify-between" style="border-color:${meta.color}40">
@@ -1802,20 +1846,51 @@ async function fcRenameOrMoveGroup({ids=null,fromSpecialty='',fromTheme='',toSpe
     fcStatus('Grupo atualizado com sucesso!','ok');
   }catch(err){fcStatus(err?.message||'Erro ao atualizar grupo.','err');}
 }
-['fcSpecialtySelect','fcNewSpecialtyInput','fcThemeInput','fcQuestionInput','fcOpt1Input','fcOpt2Input','fcAnswerInput','fcConceptInput'].forEach(id=>{
+async function fcCompressImageToDataUrl(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>{
+      const img=new Image();
+      img.onload=()=>{
+        const maxW=680,maxH=480,scale=Math.min(1,maxW/img.width,maxH/img.height);
+        const w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale));
+        const c=document.createElement('canvas');c.width=w;c.height=h;
+        const ctx=c.getContext('2d');ctx.drawImage(img,0,0,w,h);
+        let q=0.82,out=c.toDataURL('image/jpeg',q);
+        while(out.length>30000&&q>0.35){q-=0.12;out=c.toDataURL('image/jpeg',q);}
+        if(out.length>45000)return reject(new Error('Imagem muito grande para armazenar na planilha. Use uma URL ou imagem menor.'));
+        resolve(out);
+      };
+      img.onerror=()=>reject(new Error('Falha ao decodificar imagem.'));
+      img.src=reader.result;
+    };
+    reader.onerror=()=>reject(new Error('Falha ao ler arquivo de imagem.'));
+    reader.readAsDataURL(file);
+  });
+}
+['fcSpecialtySelect','fcNewSpecialtyInput','fcThemeInput','fcQuestionInput','fcImageInput','fcOpt1Input','fcOpt2Input','fcAnswerInput','fcConceptInput'].forEach(id=>{
   $(id)?.addEventListener('input',id==='fcSpecialtySelect'||id==='fcNewSpecialtyInput'?fcUpdateSpecialtyBadgeAndThemes:fcRenderLivePreview);
   $(id)?.addEventListener('change',id==='fcSpecialtySelect'?fcUpdateSpecialtyBadgeAndThemes:fcRenderLivePreview);
+});
+$('fcChooseImageBtn')?.addEventListener('click',()=>$('fcImageFileInput')?.click());
+$('fcClearImageBtn')?.addEventListener('click',()=>{if($('fcImageInput'))$('fcImageInput').value='';fcRenderLivePreview();});
+$('fcImageFileInput')?.addEventListener('change',async e=>{
+  const file=e.target.files?.[0];e.target.value='';if(!file)return;
+  try{fcStatus('Otimizando imagem para caber no flashcard…');const url=await fcCompressImageToDataUrl(file);if($('fcImageInput'))$('fcImageInput').value=url;fcRenderLivePreview();fcStatus('Imagem redimensionada e anexada ao card ✓','ok');}
+  catch(err){fcStatus(err?.message||'Erro ao anexar imagem.','err');}
 });
 $('fcUseOpt1Btn')?.addEventListener('click',()=>{const v=String($('fcOpt1Input')?.value||'').trim();if(v&&$('fcAnswerInput')){$('fcAnswerInput').value=v;fcRenderLivePreview();}});
 $('fcUseOpt2Btn')?.addEventListener('click',()=>{const v=String($('fcOpt2Input')?.value||'').trim();if(v&&$('fcAnswerInput')){$('fcAnswerInput').value=v;fcRenderLivePreview();}});
 $('fcClearBtn')?.addEventListener('click',fcResetForm);
 $('fcSaveBtn')?.addEventListener('click',async()=>{
   const specialty=fcGetFormSpecialty(),theme=String($('fcThemeInput')?.value||'').trim()||'Revisão',question=String($('fcQuestionInput')?.value||'').trim();
+  const rawImg=String($('fcImageInput')?.value||'').trim();
+  const imageUrl=safeUrl(rawImg,true)?rawImg:'';
   const option1=String($('fcOpt1Input')?.value||'').trim(),option2=String($('fcOpt2Input')?.value||'').trim(),answerText=String($('fcAnswerInput')?.value||'').trim(),concept=String($('fcConceptInput')?.value||'').trim();
   if(!question){fcStatus('Informe a Pergunta do flashcard.','err');return;}
   if(!answerText){fcStatus('Informe a Resposta correta do flashcard.','err');return;}
   if((option1&&!option2)||(!option1&&option2)){fcStatus('Preencha Alternativa 1 e Alternativa 2 juntas (ou deixe ambas vazias).','err');return;}
-  try{fcStatus('Salvando flashcard…');await apiCall('saveCard',{data:{id:state.editingFlashcardId||undefined,specialty,theme,badge:theme,question,option1,option2,answerText,respostaCorreta:answerText,concept}},45000);fcResetForm();await loadRemoteFlashcards();fcStatus('Flashcard salvo com sucesso!','ok');}
+  try{fcStatus('Salvando flashcard…');await apiCall('saveCard',{data:{id:state.editingFlashcardId||undefined,specialty,theme,badge:theme,question,imageUrl,option1,option2,answerText,respostaCorreta:answerText,concept}},45000);fcResetForm();await loadRemoteFlashcards();fcStatus('Flashcard salvo com sucesso!','ok');}
   catch(e){fcStatus(e?.message||'Erro ao salvar flashcard.','err');}
 });
 $('fcReloadBtn')?.addEventListener('click',loadRemoteFlashcards);
