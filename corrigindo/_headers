@@ -1,13 +1,3 @@
-/
-  Cache-Control: no-cache, no-store, must-revalidate
-/index.html
-  Cache-Control: no-cache, no-store, must-revalidate
-/Revalida1_Editor_Questoes.html
-  Cache-Control: no-cache, no-store, must-revalidate
-/app.bundle.js
-  Cache-Control: public, max-age=86400, must-revalidate
-/styles.bundle.css
-  Cache-Control: public, max-age=86400, must-revalidate
 /favicon.ico
   Cache-Control: public, max-age=0, must-revalidate
 /hz-med-icon-32.png
@@ -20,7 +10,7 @@
   Cache-Control: public, max-age=0, must-revalidate
 /hz-med-icon-512.png
   Cache-Control: public, max-age=0, must-revalidate
-/hz-med-icon.svg
+/hz-med-icon.png
   Cache-Control: public, max-age=0, must-revalidate
 /manifest.webmanifest
   Cache-Control: public, max-age=0, must-revalidate
