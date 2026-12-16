@@ -942,6 +942,24 @@ function doGetBank_(e) {
     const p = e && e.parameter ? e.parameter : {};
     const action = String(p.action || '').trim();
 
+    // Proteção de segurança: toda ação de escrita/exclusão via GET exige BANK_TOKEN válido.
+    const mutationGetActions = new Set([
+      'put', 'save', 'editorSaveExam',
+      'delete', 'editorDeleteExam',
+      'editorDeleteQuestion', 'deleteQuestion',
+      'refreshBankIndex',
+      'saveResumo', 'editorSaveSummary', 'updateResumo',
+      'deleteResumo', 'editorDeleteSummary',
+      'saveAttempt', 'saveReview', 'saveSettings',
+      'saveUserSyncState', 'saveExamOrganizationChunk',
+      'deleteAttempt', 'deleteReview', 'clearReviews', 'clearHistory',
+      'saveStructuredData', 'saveCard', 'deleteCard',
+      'seedSampleCards', 'setupDatabase'
+    ]);
+    if (mutationGetActions.has(action)) {
+      validateToken(p.token);
+    }
+
     switch (action) {
 
       // -------------------------------------------------------
@@ -2238,16 +2256,13 @@ function saveCard(data) {
     const record = normalizeCardInputToRow_(data, new Date().toISOString());
     const id = String(record[0]);
     const updatedAt = record[9];
-    const rows = sheet.getDataRange().getValues();
-
-    for (let i = 1; i < rows.length; i++) {
-      if (String(rows[i][0]) === id) {
-        sheet.getRange(i + 1, 1, 1, record.length).setValues([record]);
-        PropertiesService.getScriptProperties().setProperty('HZ_CARDS_SEEDED_V1', '1');
-        SpreadsheetApp.flush();
-        invalidateCache(['listCards_cache']);
-        return { ok: true, card: cardRowToObject(record, id), updatedAt: updatedAt, action: 'updated' };
-      }
+    const hitRows = findExactRows(sheet, 1, id, 2);
+    if (hitRows.length) {
+      sheet.getRange(hitRows[0], 1, 1, record.length).setValues([record]);
+      PropertiesService.getScriptProperties().setProperty('HZ_CARDS_SEEDED_V1', '1');
+      SpreadsheetApp.flush();
+      invalidateCache(['listCards_cache']);
+      return { ok: true, card: cardRowToObject(record, id), updatedAt: updatedAt, action: 'updated' };
     }
 
     sheet.appendRow(record);
@@ -2282,15 +2297,13 @@ function deleteCard(idOrParams) {
 
   return withScriptLock_(function() {
     const sheet = cardsSheet();
-    const rows = sheet.getDataRange().getValues();
-    for (let i = 1; i < rows.length; i++) {
-      if (String(rows[i][0]) === id) {
-        sheet.deleteRow(i + 1);
-        PropertiesService.getScriptProperties().setProperty('HZ_CARDS_SEEDED_V1', '1');
-        SpreadsheetApp.flush();
-        invalidateCache(['listCards_cache']);
-        return { ok: true, deleted: id };
-      }
+    const hitRows = findExactRows(sheet, 1, id, 2);
+    if (hitRows.length) {
+      deleteRowGroups(sheet, hitRows);
+      PropertiesService.getScriptProperties().setProperty('HZ_CARDS_SEEDED_V1', '1');
+      SpreadsheetApp.flush();
+      invalidateCache(['listCards_cache']);
+      return { ok: true, deleted: id };
     }
     return { ok: true, deleted: false, id: id };
   }, 25000);
@@ -2556,9 +2569,28 @@ function saveUserSyncState(payload) {
   const chunks = splitUserSyncPayload_(json);
   const updatedAt = new Date().toISOString();
 
+  let rejectedStaleReset = '';
   withScriptLock_(function() {
     const sheet = getUserSyncSheet_();
     const oldRows = findExactRows(sheet, 1, userId, 2);
+    if (oldRows.length && payload.force !== true) {
+      try {
+        const existingVals = readRowGroupsValues_(sheet, oldRows, 5)
+          .filter(function(r) { return String(r[0]) === userId; })
+          .sort(function(a, b) { return Number(a[1]) - Number(b[1]); });
+        if (existingVals.length) {
+          const existingObj = JSON.parse(existingVals.map(function(r) { return String(r[4] || ''); }).join('') || '{}');
+          const srvReset = String((existingObj && (existingObj.resetAt || (existingObj.storage && existingObj.storage.hfoqo_progress_reset_at))) || '');
+          const incReset = String((data && (data.resetAt || (data.storage && data.storage.hfoqo_progress_reset_at))) || '');
+          const srvStamp = Date.parse(srvReset) || 0;
+          const incStamp = Date.parse(incReset) || 0;
+          if (srvStamp > 0 && srvStamp > incStamp) {
+            rejectedStaleReset = srvReset;
+            return;
+          }
+        }
+      } catch (e) {}
+    }
     if (oldRows.length) deleteRowGroups(sheet, oldRows);
 
     const rows = chunks.map(function(chunk, index) {
@@ -2569,6 +2601,10 @@ function saveUserSyncState(payload) {
     appendRowsInBatches(sheet, rows, syncStartRow, 500);
     SpreadsheetApp.flush();
   }, 30000);
+
+  if (rejectedStaleReset) {
+    return { ok: false, staleReset: true, resetAt: rejectedStaleReset, error: 'Snapshot desatualizado em relação ao reset mais recente no servidor.' };
+  }
 
   return { ok: true, userId: userId, updatedAt: updatedAt, chunks: chunks.length, characters: json.length };
 }
@@ -2928,14 +2964,25 @@ function saveRevisaoState_(payload) {
 function getDiagnosisForUser_(payload) {
   const state = getProgressStateForUser_(payload);
   const excluded = new Set(uniqueStrings_(state.diagnosisExcludedQuestionKeys));
-  const latest = new Map();
-  state.answers.slice().sort(function(a, b) {
-    return (Date.parse(String(a && a.answeredAt || '')) || 0) - (Date.parse(String(b && b.answeredAt || '')) || 0);
-  }).forEach(function(a) {
+  const orderedAll = state.answers.slice().filter(function(a) {
     const qid = String(a && (a.questionKey || a.id) || '');
-    if (qid && !excluded.has(qid)) latest.set(qid + '|' + String(a && a.mode || ''), a);
+    return qid && !excluded.has(qid);
+  }).sort(function(a, b) {
+    return (Date.parse(String(a && a.answeredAt || '')) || 0) - (Date.parse(String(b && b.answeredAt || '')) || 0);
   });
-  return { ok: true, userId: state.userId, answers: Array.from(latest.values()), excludedQuestionKeys: Array.from(excluded), updatedAt: state.updatedAt };
+  const latest = new Map();
+  orderedAll.forEach(function(a) {
+    const qid = String(a && (a.questionKey || a.id) || '');
+    if (qid) latest.set(qid + '|' + String(a && a.mode || ''), a);
+  });
+  return {
+    ok: true,
+    userId: state.userId,
+    answers: orderedAll,
+    latestAnswers: Array.from(latest.values()),
+    excludedQuestionKeys: Array.from(excluded),
+    updatedAt: state.updatedAt
+  };
 }
 
 function excludeDiagnosisQuestion_(payload) {
@@ -3267,22 +3314,49 @@ function resetProgressStore_(payload) {
         state.revisaoSchedule = nextRev;
         storage.hfoqo_revisao_schedule_v1 = JSON.stringify(nextRev);
       }
+      // Limpa também tentativas de Provas na Íntegra e Free Recall registradas hoje
+      const prevProvasHist = Array.isArray(state.provasHistory) ? state.provasHistory : parseSnapshotValue_(snapshot, 'hfoqo_provas_history_v1', []);
+      const nextProvasHist = (Array.isArray(prevProvasHist) ? prevProvasHist : []).filter(function(p) {
+        return String((p && (p.date || p.completedAt)) || '').slice(0, 10) !== dateKey;
+      });
+      snapshot.provasHistory = nextProvasHist;
+      state.provasHistory = nextProvasHist;
+      storage.hfoqo_provas_history_v1 = JSON.stringify(nextProvasHist);
+
+      let mhObj = state.modoHardState && typeof state.modoHardState === 'object' ? Object.assign({}, state.modoHardState) : parseSnapshotValue_(snapshot, 'hfoqo_modo_hard_v1', {});
+      if (mhObj && typeof mhObj === 'object') {
+        mhObj.freeRecallHistory = (Array.isArray(mhObj.freeRecallHistory) ? mhObj.freeRecallHistory : []).filter(function(h) {
+          return String((h && h.answeredAt) || '').slice(0, 10) !== dateKey;
+        });
+        mhObj.thematicSessions = (Array.isArray(mhObj.thematicSessions) ? mhObj.thematicSessions : []).filter(function(s) {
+          return String((s && (s.date || s.createdAt)) || '').slice(0, 10) !== dateKey;
+        });
+        state.modoHardState = mhObj;
+        storage.hfoqo_modo_hard_v1 = JSON.stringify(mhObj);
+      }
+      snapshot.__todayRemovedCounts = {
+        questions: todayTrilhaIds.size + todayDesafioIds.size,
+        answers: Math.max(0, prevAnswers.length - nextAnswers.length),
+        events: todayItems.length
+      };
     } else {
       throw new Error('Tipo de reset não reconhecido: ' + scope);
     }
 
+    const todayRemoved = snapshot.__todayRemovedCounts || { questions: 0, answers: 0, events: 0 };
+    delete snapshot.__todayRemovedCounts;
     snapshot.storage = storage;
     snapshot.appState = state;
-    const saved = saveUserSyncState({ token: BANK_TOKEN, userId: userId, data: snapshot });
+    const saved = saveUserSyncState({ token: BANK_TOKEN, userId: userId, data: snapshot, force: true });
     return {
       ok: true,
       scope: scope,
       userId: userId,
       resetAt: snapshot.resetAt || '',
       removed: {
-        questions: scope === 'all' ? completedBefore : 0,
-        answers: scope === 'all' || scope === 'metrics' ? answerRowsBefore + reviewRowsBefore : 0,
-        events: scope === 'all' || scope === 'metrics' ? activityBefore : 0
+        questions: scope === 'all' ? completedBefore : (scope === 'today' ? todayRemoved.questions : 0),
+        answers: scope === 'all' || scope === 'metrics' ? answerRowsBefore + reviewRowsBefore : (scope === 'today' ? todayRemoved.answers : 0),
+        events: scope === 'all' || scope === 'metrics' ? activityBefore : (scope === 'today' ? todayRemoved.events : 0)
       },
       sync: saved
     };
@@ -4414,6 +4488,7 @@ function handleResumosGet_(e) {
     }
 
     if (action === 'delete' || action === 'deleteresumo' || action === 'editordeletesummary') {
+      validateToken(e && e.parameter ? e.parameter.token : '');
       const id = (e && e.parameter && (e.parameter.id || e.parameter.summaryId)) || '';
       return json_(deleteResumoData_(id), callback);
     }
