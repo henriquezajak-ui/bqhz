@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#07090e">
+    <meta name="application-name" content="HZ MED">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="HZ MED">
+    <meta name="msapplication-TileColor" content="#07090e">
+    <!-- HZ MED favicon: logo azul atual (SVG data fallback + PNG/ICO atualizados) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='hzBg' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%233b82f6'/%3E%3Cstop offset='35%25' stop-color='%232563eb'/%3E%3Cstop offset='100%25' stop-color='%231e3a8a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='20' y='20' width='472' height='472' rx='116' fill='url(%23hzBg)'/%3E%3Ctext x='256' y='346' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='900' font-size='250' letter-spacing='-10'%3E%3Ctspan fill='%2393c5fd'%3EH%3C/tspan%3E%3Ctspan fill='%23ffffff'%3EZ%3C/tspan%3E%3C/text%3E%3C/svg%3E">
+    <link rel="icon" type="image/png" sizes="32x32" href="./hz-med-icon-32.png?v=20261201-1">
+    <link rel="icon" type="image/png" sizes="64x64" href="./hz-med-icon-64.png?v=20261201-1">
+    <link rel="icon" type="image/png" sizes="192x192" href="./hz-med-icon-192.png?v=20261201-1">
+    <link rel="shortcut icon" type="image/x-icon" href="./favicon.ico?v=20261201-1">
+    <link rel="apple-touch-icon" sizes="180x180" href="./hz-med-icon-180.png?v=20261201-1">
+    <link rel="manifest" href="./manifest.webmanifest?v=20261201-1">
+    <title>HZ MED — Banco de Questões</title>
+    <link rel="stylesheet" href="./styles.bundle.css?v=20261201-bea58fe802">
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        window.FirebaseDeps = {
+            initializeApp, getAuth, signInAnonymously, signInWithCustomToken,
+            getFirestore, doc, getDoc, setDoc, onSnapshot
+        };
+    </script>
+</head>
+<body class="bg-[#07090e] m-0 p-0 overflow-hidden">
+    <div id="root"></div>
+
+    <script src="./app.bundle.js?v=20261202-flashcards-idb"></script>
+</body>
+</html>
