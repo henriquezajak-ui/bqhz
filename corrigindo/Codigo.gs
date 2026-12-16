@@ -2588,13 +2588,31 @@ function saveUserSyncState(payload) {
             rejectedStaleReset = srvReset;
             return;
           }
+          // Se um cliente antigo/cacheado enviar snapshot sem o campo meusErrosExams, preserva os cadernos existentes no servidor.
+          const incHasMeApp = data.appState && Array.isArray(data.appState.meusErrosExams);
+          const incHasMeStor = data.storage && typeof data.storage.hfoqo_meus_erros_v1 === 'string';
+          if (!incHasMeApp && !incHasMeStor) {
+            const existingMe = mergeMeusErrosServer_(
+              existingObj && existingObj.appState && existingObj.appState.meusErrosExams,
+              parseSnapshotValue_(existingObj, 'hfoqo_meus_erros_v1', null)
+            );
+            if (existingMe.length) {
+              data.appState = data.appState && typeof data.appState === 'object' ? data.appState : {};
+              data.storage = data.storage && typeof data.storage === 'object' ? data.storage : {};
+              data.appState.meusErrosExams = existingMe;
+              data.storage.hfoqo_meus_erros_v1 = JSON.stringify(existingMe);
+            }
+          }
         }
       } catch (e) {}
     }
+    const finalJson = JSON.stringify(data);
+    if (finalJson.length > USER_SYNC_MAX_CHARS) throw new Error('O estado de sincronização excedeu o limite de segurança de 5 milhões de caracteres.');
+    const finalChunks = splitUserSyncPayload_(finalJson);
     if (oldRows.length) deleteRowGroups(sheet, oldRows);
 
-    const rows = chunks.map(function(chunk, index) {
-      return [userId, index + 1, chunks.length, updatedAt, chunk];
+    const rows = finalChunks.map(function(chunk, index) {
+      return [userId, index + 1, finalChunks.length, updatedAt, chunk];
     });
     const syncStartRow = sheet.getLastRow() + 1;
     sheet.getRange(syncStartRow, 5, rows.length, 1).setNumberFormat('@');
@@ -2672,7 +2690,73 @@ function readProgressSnapshot_(userId) {
     : (Array.isArray(snapshot.provasHistory)
       ? snapshot.provasHistory
       : parseSnapshotValue_(snapshot, 'hfoqo_provas_history_v1', []));
+  snapshot.meusErrosExams = mergeMeusErrosServer_(
+    Array.isArray(snapshot.appState.meusErrosExams) ? snapshot.appState.meusErrosExams : (Array.isArray(snapshot.meusErrosExams) ? snapshot.meusErrosExams : null),
+    parseSnapshotValue_(snapshot, 'hfoqo_meus_erros_v1', null)
+  );
   return snapshot;
+}
+
+function mergeMeusErrosServer_(listA, listB) {
+  const a = Array.isArray(listA) ? listA : [];
+  const b = Array.isArray(listB) ? listB : [];
+  if (!a.length && !b.length) return [];
+  const byId = {};
+  const order = [];
+  const stampOf = function(v) {
+    const t = Date.parse(String(v || ''));
+    return isNaN(t) ? 0 : t;
+  };
+  const ingest = function(list) {
+    for (let i = 0; i < list.length; i++) {
+      const ex = list[i];
+      if (!ex || typeof ex !== 'object' || !ex.id) continue;
+      const id = String(ex.id);
+      if (!byId[id]) {
+        byId[id] = ex;
+        order.push(id);
+      } else {
+        const prev = byId[id];
+        const prevStamp = stampOf(prev.updatedAt || prev.createdAt);
+        const curStamp = stampOf(ex.updatedAt || ex.createdAt);
+        const newer = curStamp >= prevStamp ? ex : prev;
+        const older = newer === ex ? prev : ex;
+        const qById = {};
+        const qOrder = [];
+        const addQs = function(qs) {
+          const arr = Array.isArray(qs) ? qs : [];
+          for (let j = 0; j < arr.length; j++) {
+            const q = arr[j];
+            if (!q || typeof q !== 'object' || !q.id) continue;
+            const qid = String(q.id);
+            if (!qById[qid]) {
+              qById[qid] = q;
+              qOrder.push(qid);
+            } else {
+              const pq = qById[qid];
+              const pRef = stampOf(pq.reflection && pq.reflection.answeredAt);
+              const cRef = stampOf(q.reflection && q.reflection.answeredAt);
+              const qNew = cRef >= pRef ? q : pq;
+              const qOld = qNew === q ? pq : q;
+              qById[qid] = Object.assign({}, qOld, qNew, {
+                done: Boolean(pq.done || q.done),
+                note: qNew.note || qOld.note || '',
+                reflection: qNew.reflection || qOld.reflection || null
+              });
+            }
+          }
+        };
+        addQs(older.questions);
+        addQs(newer.questions);
+        byId[id] = Object.assign({}, older, newer, {
+          questions: qOrder.map(function(qid) { return qById[qid]; })
+        });
+      }
+    }
+  };
+  ingest(b);
+  ingest(a);
+  return order.map(function(id) { return byId[id]; });
 }
 
 function writeSnapshotValue_(snapshot, key, value) {
@@ -2709,6 +2793,10 @@ function commitProgressSnapshot_(snapshot) {
   if (Array.isArray(snapshot.provasHistory)) {
     writeSnapshotValue_(snapshot, 'hfoqo_provas_history_v1', snapshot.provasHistory);
     snapshot.appState.provasHistory = snapshot.provasHistory;
+  }
+  if (Array.isArray(snapshot.meusErrosExams)) {
+    writeSnapshotValue_(snapshot, 'hfoqo_meus_erros_v1', snapshot.meusErrosExams);
+    snapshot.appState.meusErrosExams = snapshot.meusErrosExams;
   }
   return saveUserSyncState({ token: BANK_TOKEN, userId: snapshot.userId, data: snapshot });
 }
