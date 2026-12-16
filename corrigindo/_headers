@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 /
   Cache-Control: no-cache, no-store, must-revalidate
 /index.html
@@ -11,8 +10,6 @@
   Cache-Control: public, max-age=86400, must-revalidate
 /styles.bundle.css
   Cache-Control: public, max-age=86400, must-revalidate
-=======
->>>>>>> 3a76eed53993d70e0eca5f98d6ffcf8915b45616
 /favicon.ico
   Cache-Control: public, max-age=0, must-revalidate
 /hz-med-icon-32.png
@@ -25,7 +22,7 @@
   Cache-Control: public, max-age=0, must-revalidate
 /hz-med-icon-512.png
   Cache-Control: public, max-age=0, must-revalidate
-/hz-med-icon.png
+/hz-med-icon.svg
   Cache-Control: public, max-age=0, must-revalidate
 /manifest.webmanifest
   Cache-Control: public, max-age=0, must-revalidate
