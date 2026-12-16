@@ -1,0 +1,2165 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#05070c">
+  <meta name="hz-med-api-contract" content="integrated-codegs-v1">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='hzBg' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%233b82f6'/%3E%3Cstop offset='35%25' stop-color='%232563eb'/%3E%3Cstop offset='100%25' stop-color='%231e3a8a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='20' y='20' width='472' height='472' rx='116' fill='url(%23hzBg)'/%3E%3Ctext x='256' y='346' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='900' font-size='250' letter-spacing='-10'%3E%3Ctspan fill='%2393c5fd'%3EH%3C/tspan%3E%3Ctspan fill='%23ffffff'%3EZ%3C/tspan%3E%3C/text%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" sizes="32x32" href="./hz-med-icon-32.png?v=20261201-1">
+  <link rel="shortcut icon" type="image/x-icon" href="./favicon.ico?v=20261201-1">
+  <title>HZ MED · Enviador de Provas em PDF</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root{
+      color-scheme:dark;
+      --bg:#05070c;
+      --panel:#0a0f1a;
+      --panel2:#0f172a;
+      --card:#11192d;
+      --line:#1d283d;
+      --line2:#263754;
+      --text:#eef4ff;
+      --muted:#94a3b8;
+      --blue:#2563eb;
+      --blue-bright:#3b82f6;
+      --blue-soft:#93c5fd;
+      --green:#22c55e;
+      --red:#ef4444;
+      --amber:#f59e0b;
+      --purple:#a855f7;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%;background:radial-gradient(1100px 520px at 85% -12%,rgba(37,99,235,.18),transparent 65%),var(--bg);color:var(--text);font:14px Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+    button,input,select,textarea{font:inherit}
+    button{cursor:pointer}
+    .hidden{display:none!important}
+    .top{position:sticky;top:0;z-index:40;background:rgba(8,12,22,.92);border-bottom:1px solid var(--line);padding:calc(12px + env(safe-area-inset-top,0px)) 18px 12px;display:flex;align-items:center;justify-content:space-between;gap:12px;backdrop-filter:blur(12px);flex-wrap:wrap}
+    .brand{display:flex;align-items:center;gap:11px;font-weight:900;font-size:16px;letter-spacing:-.02em}
+    .brand-logo{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:linear-gradient(140deg,#3b82f6,#1e3a8a);box-shadow:0 6px 18px rgba(37,99,235,.35);font-weight:950;font-size:16px}
+    .brand-logo span{color:#93c5fd}
+    .wrap{max-width:1460px;margin:0 auto;padding:18px 16px 64px}
+    .row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+    .grow{flex:1 1 auto;min-width:0}
+    .btn{border:1px solid var(--line2);border-radius:11px;background:#10192b;color:var(--text);padding:9px 13px;font-weight:800;font-size:13px;min-height:39px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;transition:.15s}
+    .btn:hover:not(:disabled){filter:brightness(1.12);transform:translateY(-1px)}
+    .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+    .btn.primary{background:linear-gradient(90deg,#1d4ed8,#2563eb);border-color:#3b82f6;color:#fff;box-shadow:0 6px 18px rgba(37,99,235,.28)}
+    .btn.success{background:#126b43;border-color:#238b5e;color:#fff}
+    .btn.danger{background:#5f1a24;border-color:#9e2f3f;color:#ffe4e6}
+    .btn.amber{background:#573c10;border-color:#a16207;color:#fef3c7}
+    .btn.ghost{background:transparent;border-color:var(--line);color:#cbd5e1}
+    .btn.sm{min-height:32px;padding:5px 10px;font-size:12px;border-radius:9px}
+    .panel{background:rgba(10,15,26,.96);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 16px 38px rgba(0,0,0,.32);min-width:0}
+    .layout{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
+    .sidebar{position:sticky;top:76px;max-height:calc(100vh - 94px);display:flex;flex-direction:column;gap:12px;overflow:hidden}
+    .sidebar-scroll{overflow-y:auto;padding-right:2px;flex:1 1 auto;min-height:0}
+    .field{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+    .field label{font-size:11px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+    .input,select,textarea{width:100%;background:#070b14;color:var(--text);border:1px solid var(--line2);border-radius:10px;padding:10px 12px;outline:none;min-width:0}
+    .input:focus,select:focus,textarea:focus{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(37,99,235,.2)}
+    textarea{resize:vertical;line-height:1.5;min-height:54px}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .side-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#070b14;padding:5px;border-radius:12px;border:1px solid var(--line)}
+    .side-tab{border:1px solid transparent;border-radius:9px;padding:8px 6px;background:transparent;color:var(--muted);font-size:11px;font-weight:800;text-align:center}
+    .side-tab.active{background:#162444;color:#fff;border-color:#2563eb}
+    .exam-list{display:flex;flex-direction:column;gap:8px}
+    .exam-item{width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#080d18;color:var(--text);transition:.14s}
+    .exam-item:hover{border-color:#3b82f6}
+    .exam-item.active{border-color:#3b82f6;background:#132142;box-shadow:0 0 0 2px rgba(59,130,246,.22)}
+    .exam-item strong{display:block;font-size:13px;line-height:1.35}
+    .exam-item small{display:block;color:var(--muted);margin-top:4px;font-size:11px}
+    .pill{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:.04em;text-transform:uppercase}
+    .pill.blue{background:rgba(37,99,235,.18);color:#93c5fd;border:1px solid rgba(59,130,246,.35)}
+    .pill.green{background:rgba(34,197,94,.16);color:#86efac;border:1px solid rgba(34,197,94,.35)}
+    .pill.amber{background:rgba(245,158,11,.16);color:#fcd34d;border:1px solid rgba(245,158,11,.35)}
+    .pill.red{background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(239,68,68,.4)}
+    .pill.purple{background:rgba(168,85,247,.18);color:#d8b4fe;border:1px solid rgba(168,85,247,.4)}
+    .notice{padding:11px 13px;border-radius:11px;border:1px solid rgba(245,158,11,.4);background:rgba(245,158,11,.12);color:#fde68a;font-size:12.5px;line-height:1.45;margin:10px 0}
+    .notice.ok{border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.12);color:#bbf7d0}
+    .notice.err{border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.14);color:#fecaca}
+    .notice.info{border-color:rgba(59,130,246,.45);background:rgba(37,99,235,.14);color:#bfdbfe}
+    .dropzone{border:2px dashed #2563eb;border-radius:14px;padding:16px 12px;text-align:center;background:rgba(15,32,66,.3);cursor:pointer;transition:.15s}
+    .dropzone.drag-over,.dropzone:hover{background:rgba(37,99,235,.22);border-color:#60a5fa}
+    .progress-box{margin-top:10px;padding:10px 12px;border-radius:11px;border:1px solid #1d4ed8;background:#0a1326}
+    .progress-track{height:8px;border-radius:999px;background:#050811;overflow:hidden;border:1px solid var(--line2)}
+    .progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#1d4ed8,#3b82f6,#38bdf8);transition:width .18s ease}
+    .q-nav{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px;max-height:210px;overflow-y:auto;padding:8px;border-radius:12px;background:#070b14;border:1px solid var(--line)}
+    .qbtn{min-width:38px;height:34px;padding:0 6px;border-radius:8px;border:1px solid var(--line2);background:#0f172a;color:var(--muted);font-weight:800;font-size:12px;position:relative;display:inline-flex;align-items:center;justify-content:center;gap:3px}
+    .qbtn.active{background:#2563eb;border-color:#60a5fa;color:#fff;box-shadow:0 0 0 2px rgba(59,130,246,.35)}
+    .qbtn.warn{border-color:#f59e0b;color:#fcd34d}
+    .qbtn.annulled{border-color:#a855f7;background:#29143d;color:#e9d5ff}
+    .qbtn.annulled.active{background:#9333ea;border-color:#d8b4fe;color:#fff}
+    .swap-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#0c172e,#091020);border:1px solid #253b6e;margin-bottom:14px}
+    .annulled-box{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:13px;border:1px solid rgba(245,158,11,.4);background:rgba(245,158,11,.08);margin-bottom:14px}
+    .annulled-box.is-annulled{border-color:#a855f7;background:rgba(168,85,247,.16)}
+    .rich-tools{display:flex;gap:6px;flex-wrap:wrap;padding:8px;background:#0e1628;border:1px solid var(--line2);border-bottom:0;border-radius:11px 11px 0 0}
+    .rich-tools button{border:1px solid var(--line2);border-radius:7px;background:#152038;color:#dbeafe;min-width:32px;height:31px;padding:0 9px;font-weight:800;font-size:12px}
+    .rich-editor{width:100%;min-height:130px;max-height:460px;overflow:auto;padding:13px;background:#070b14;color:var(--text);border:1px solid var(--line2);border-radius:0 0 11px 11px;outline:none;line-height:1.6;overflow-wrap:anywhere}
+    .rich-editor:focus{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(37,99,235,.2)}
+    .rich-editor:empty:before{content:attr(data-placeholder);color:#64748b;pointer-events:none}
+    .rich-editor img{display:block;max-width:100%;height:auto;max-height:420px;object-fit:contain;margin:10px auto;border-radius:9px}
+    .rich-editor table{border-collapse:collapse;width:100%;margin:8px 0}
+    .rich-editor td,.rich-editor th{border:1px solid #475569;padding:6px}
+    .fig-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px;margin-top:8px}
+    .fig-card{background:#070b14;border:1px solid var(--line2);border-radius:12px;padding:9px;display:flex;flex-direction:column;gap:7px}
+    .fig-card img{width:100%;height:140px;object-fit:contain;background:#020408;border-radius:8px;cursor:zoom-in}
+    .alt-list{display:flex;flex-direction:column;gap:9px;margin:8px 0}
+    .alt-row{display:grid;grid-template-columns:auto 42px minmax(0,1fr) auto;gap:8px;align-items:start;background:#070b14;border:1px solid var(--line2);border-radius:12px;padding:10px;transition:.14s}
+    .alt-row.is-correct{border-color:#22c55e;background:rgba(34,197,94,.08)}
+    .alt-letter{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:#13203d;border:1px solid #28427a;color:#93c5fd;font-weight:950;font-size:14px}
+    .alt-row.is-correct .alt-letter{background:#15803d;border-color:#22c55e;color:#fff}
+    .modal-backdrop{position:fixed;inset:0;z-index:9990;background:rgba(4,7,14,.84);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px}
+    .modal-card{width:min(820px,100%);max-height:92vh;display:flex;flex-direction:column;background:#0a0f1a;border:1px solid #26395e;border-radius:20px;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.65)}
+    .modal-body{padding:20px;overflow-y:auto;flex:1 1 auto;min-height:0}
+    .auth-gate{position:fixed;inset:0;z-index:99999;background:#05070c;display:flex;align-items:center;justify-content:center;padding:20px}
+    .auth-card{width:min(420px,100%);background:#0a0f1a;border:1px solid #1d283d;border-radius:24px;padding:30px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+    @media(max-width:960px){.layout{grid-template-columns:1fr}.sidebar{position:static;max-height:none}}
+    @media(max-width:640px){.grid2,.grid3{grid-template-columns:1fr}.alt-row{grid-template-columns:36px minmax(0,1fr);}.alt-row .alt-actions{grid-column:1/-1;justify-content:flex-end}}
+  </style>
+</head>
+<body>
+  <div id="hzPdfAuthGate" class="auth-gate">
+    <div class="auth-card">
+      <div style="text-align:center;margin-bottom:22px">
+        <div style="font-size:28px;font-weight:950;letter-spacing:-.02em"><span style="color:#3b82f6">H</span>Z MED · Enviador PDF</div>
+        <p style="font-size:12px;color:var(--muted);margin:6px 0 0">Acesso restrito para importação e edição de provas completas</p>
+      </div>
+      <form id="hzPdfAuthForm" autocomplete="off">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px">
+          <label for="hzPdfAuthInput" style="font-size:12px;font-weight:800;color:#cbd5e1">Senha de Acesso</label>
+          <span class="pill blue">Proteção SHA-256</span>
+        </div>
+        <div style="position:relative;margin-bottom:12px">
+          <input id="hzPdfAuthInput" type="password" autocomplete="off" placeholder="Digite sua senha" class="input" style="text-align:center;font-size:18px;letter-spacing:.25em;padding-right:54px">
+          <button id="hzPdfAuthToggle" type="button" class="btn ghost sm" style="position:absolute;right:7px;top:50%;transform:translateY(-50%)">Ver</button>
+        </div>
+        <div id="hzPdfAuthErr" class="notice err hidden" style="text-align:center"></div>
+        <button id="hzPdfAuthSubmit" type="submit" class="btn primary" style="width:100%;padding:13px;font-size:14px">Desbloquear Enviador PDF</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="appShell" class="hidden">
+    <header class="top">
+      <div class="brand">
+        <div class="brand-logo"><span>H</span>Z</div>
+        <div>
+          <div>HZ MED <span style="color:#3b82f6">· Enviador de Provas PDF</span></div>
+          <div style="font-size:11px;font-weight:600;color:var(--muted)">Importação nativa (Questão N:, A.–E., GABARITO, COMENTÁRIOS) direto para o Banco de Questões</div>
+        </div>
+      </div>
+      <div class="row">
+        <a href="./index.html" class="btn ghost">← Voltar ao HZ MED</a>
+        <a href="./Revalida1_Editor_Questoes.html" class="btn ghost">✎ Editor Clássico</a>
+        <button id="reloadDbBtn" type="button" class="btn">↻ Atualizar banco</button>
+        <button id="exportJsonBtn" type="button" class="btn ghost">⇩ Exportar JSON</button>
+        <button id="importJsonBtn" type="button" class="btn ghost">⇧ Importar JSON</button>
+        <input id="importJsonFile" type="file" accept="application/json,.json" class="hidden">
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div class="layout">
+        <aside class="panel sidebar">
+          <div class="side-tabs" role="tablist">
+            <button type="button" class="side-tab active" data-side-tab="pdf">📄 Novo PDF</button>
+            <button type="button" class="side-tab" data-side-tab="bank">🗂 Banco</button>
+            <button type="button" class="side-tab" data-side-tab="drafts">💾 Rascunhos</button>
+          </div>
+
+          <div class="sidebar-scroll">
+            <section id="sidePanePdf">
+              <div class="dropzone" id="pdfDropzone">
+                <div style="font-size:24px;margin-bottom:4px">📑</div>
+                <div style="font-weight:800;font-size:13px">Clique ou arraste o PDF da prova aqui</div>
+                <div style="font-size:11px;color:var(--muted);margin-top:4px" id="selectedPdfName">Formato: Questão N: · A.–E. · página GABARITO · página COMENTÁRIOS</div>
+                <input id="pdfFileInput" type="file" accept="application/pdf,.pdf" class="hidden">
+              </div>
+
+              <div class="field">
+                <label for="pdfTitleInput">Título da Prova</label>
+                <input id="pdfTitleInput" class="input" placeholder="Ex.: Revalida INEP 2026.2">
+              </div>
+              <div class="grid2">
+                <div class="field">
+                  <label for="pdfBankSelect">Banca / Instituição</label>
+                  <select id="pdfBankSelect">
+                    <option value="INEP">INEP / Revalida</option>
+                    <option value="ENAMED">ENAMED</option>
+                    <option value="ENARE">ENARE</option>
+                    <option value="USP">USP</option>
+                    <option value="SUS-SP">SUS-SP</option>
+                    <option value="AMRIGS">AMRIGS</option>
+                    <option value="Outra">Outra (digitar no editor)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="pdfYearInput">Ano</label>
+                  <input id="pdfYearInput" class="input" inputmode="numeric" placeholder="2026">
+                </div>
+              </div>
+              <div class="field">
+                <label for="pdfDefaultSpec">Grande Área padrão (opcional)</label>
+                <select id="pdfDefaultSpec">
+                  <option value="">Classificar depois / por questão</option>
+                  <option value="Clínica Médica">Clínica Médica</option>
+                  <option value="Cirurgia">Cirurgia</option>
+                  <option value="Ginecologia e Obstetrícia">Ginecologia e Obstetrícia</option>
+                  <option value="Pediatria">Pediatria</option>
+                  <option value="Preventiva e Saúde Coletiva">Preventiva e Saúde Coletiva</option>
+                  <option value="Medicina de Família e Comunidade">Medicina de Família e Comunidade</option>
+                </select>
+              </div>
+              <label class="row" style="align-items:flex-start;margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:11px;background:#070b14;cursor:pointer">
+                <input id="pdfShareScope" type="checkbox" checked style="margin-top:2px;accent-color:#2563eb;width:16px;height:16px">
+                <span style="font-size:12px;line-height:1.4">
+                  <strong style="display:block">Integrar com Trilha & Desafio Diário</strong>
+                  <span style="color:var(--muted);font-size:11px">Publica com <code>shared</code> para contabilizar na Trilha, Desafio e Provas na Íntegra.</span>
+                </span>
+              </label>
+
+              <button id="parsePdfBtn" type="button" class="btn primary" style="width:100%">⚡ Extrair questões do PDF</button>
+              <div id="parseProgressBox" class="progress-box hidden">
+                <div class="progress-track"><div id="parseProgressFill" class="progress-fill"></div></div>
+                <div id="parseProgressText" style="font-size:11px;color:#bfdbfe;margin-top:6px">Preparando leitura...</div>
+              </div>
+              <div id="parseStatusMsg" class="notice hidden"></div>
+              <div id="parseSummaryBox" class="hidden"></div>
+            </section>
+
+            <section id="sidePaneBank" class="hidden">
+              <div class="field" style="margin-top:0">
+                <label for="bankSearchInput">Pesquisar no Banco</label>
+                <input id="bankSearchInput" class="input" placeholder="Nome, banca ou ano...">
+              </div>
+              <div class="row" style="margin-bottom:10px;gap:5px" id="bankFilterPills">
+                <button type="button" class="btn sm primary" data-bank-filter="all">Todas</button>
+                <button type="button" class="btn sm ghost" data-bank-filter="published">Publicadas</button>
+                <button type="button" class="btn sm ghost" data-bank-filter="draft">Ocultas</button>
+              </div>
+              <div id="bankExamList" class="exam-list">
+                <div style="font-size:12px;color:var(--muted);padding:12px;text-align:center">Carregando provas do banco...</div>
+              </div>
+            </section>
+
+            <section id="sidePaneDrafts" class="hidden">
+              <div class="notice info" style="margin-top:0">Rascunhos ficam salvos localmente no navegador (IndexedDB), inclusive com imagens, até você publicar no banco.</div>
+              <div id="localDraftList" class="exam-list"></div>
+            </section>
+          </div>
+        </aside>
+
+        <section class="panel" id="mainWorkspace">
+          <div id="emptyWorkspace" style="padding:46px 20px;text-align:center">
+            <div style="font-size:44px;margin-bottom:10px">📘</div>
+            <h2 style="margin:0 0 8px;font-size:22px">Enviador & Editor Completo de Provas em PDF</h2>
+            <p style="max-width:600px;margin:0 auto 20px;color:var(--muted);line-height:1.6">
+              Envie um PDF no formato completo (<strong>Questão N:</strong>, alternativas <strong>A.–E.</strong>, página <strong>GABARITO</strong> e <strong>COMENTÁRIOS</strong>) ou selecione uma prova já existente no Banco à esquerda. Aqui você edita enunciados, imagens, apaga/reordena alternativas, troca posições (ex.: Q10 ↔ Q20), marca <strong>Questões Anuladas</strong> e publica direto no site.
+            </p>
+            <div class="row" style="justify-content:center">
+              <button type="button" id="createEmptyExamBtn" class="btn primary">＋ Criar nova prova do zero</button>
+              <button type="button" id="openPdfPickerQuick" class="btn">📄 Selecionar arquivo PDF</button>
+            </div>
+          </div>
+
+          <div id="examEditor" class="hidden">
+            <div class="row" style="justify-content:space-between;align-items:flex-start;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:14px">
+              <div class="grow">
+                <div class="row" style="gap:8px;margin-bottom:4px">
+                  <h2 id="editorHeaderTitle" style="margin:0;font-size:20px">Prova</h2>
+                  <span id="editorStatusBadge" class="pill amber">Rascunho Local</span>
+                  <span id="editorPayloadSize" class="pill blue">0 KB</span>
+                </div>
+                <div id="editorHeaderSub" style="font-size:12px;color:var(--muted)">ID: —</div>
+              </div>
+              <div class="row">
+                <button type="button" id="previewExamBtn" class="btn">👁 Pré-visualizar</button>
+                <button type="button" id="saveLocalDraftBtn" class="btn">💾 Salvar rascunho</button>
+                <button type="button" id="saveHiddenServerBtn" class="btn amber" title="Salva no servidor marcado como rascunho oculto dos alunos">🔒 Salvar oculta</button>
+                <button type="button" id="publishToBankBtn" class="btn success">🚀 Publicar no Banco</button>
+              </div>
+            </div>
+
+            <div id="saveProgressBox" class="progress-box hidden" style="margin-bottom:14px">
+              <div class="progress-track"><div id="saveProgressFill" class="progress-fill"></div></div>
+              <div id="saveProgressText" style="font-size:12px;color:#bfdbfe;margin-top:6px">Enviando prova ao banco...</div>
+            </div>
+            <div id="editorGlobalMsg" class="notice hidden"></div>
+
+            <details id="examMetaDetails" open style="border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#070b14;margin-bottom:14px">
+              <summary style="cursor:pointer;font-weight:900;font-size:13px;color:#93c5fd">⚙️ Configurações e Metadados da Prova</summary>
+              <div class="grid3" style="margin-top:10px">
+                <div class="field" style="margin:0">
+                  <label for="examTitleInput">Título da Prova</label>
+                  <input id="examTitleInput" class="input">
+                </div>
+                <div class="field" style="margin:0">
+                  <label for="examInstitutionInput">Banca / Instituição</label>
+                  <input id="examInstitutionInput" class="input">
+                </div>
+                <div class="field" style="margin:0">
+                  <label for="examYearInput">Ano</label>
+                  <input id="examYearInput" class="input">
+                </div>
+                <div class="field" style="margin:0">
+                  <label for="examSpecialtyInput">Grande Área padrão</label>
+                  <select id="examSpecialtyInput">
+                    <option value="">Definida por questão</option>
+                    <option value="Clínica Médica">Clínica Médica</option>
+                    <option value="Cirurgia">Cirurgia</option>
+                    <option value="Ginecologia e Obstetrícia">Ginecologia e Obstetrícia</option>
+                    <option value="Pediatria">Pediatria</option>
+                    <option value="Preventiva e Saúde Coletiva">Preventiva e Saúde Coletiva</option>
+                    <option value="Medicina de Família e Comunidade">Medicina de Família e Comunidade</option>
+                  </select>
+                </div>
+                <div class="field" style="margin:0">
+                  <label for="examScopeSelect">Integração no Site</label>
+                  <select id="examScopeSelect">
+                    <option value="shared">Provas na Íntegra + Trilha + Desafio</option>
+                    <option value="database">Banco / Provas na Íntegra</option>
+                  </select>
+                </div>
+                <div class="field" style="margin:0">
+                  <label for="examPublishSelect">Visibilidade no Site</label>
+                  <select id="examPublishSelect">
+                    <option value="publicada">Publicada (visível ao aluno)</option>
+                    <option value="rascunho">Rascunho oculto (somente admin)</option>
+                  </select>
+                </div>
+              </div>
+            </details>
+
+            <div class="row" style="justify-content:space-between;gap:8px;margin-bottom:6px">
+              <div class="row">
+                <strong style="font-size:14px">Navegador de Questões</strong>
+                <span id="questionCountPill" class="pill blue">0 questões</span>
+                <span id="annulledCountPill" class="pill purple hidden">0 anuladas</span>
+                <span id="warningCountPill" class="pill amber hidden">0 avisos</span>
+              </div>
+              <div class="row">
+                <select id="navFilterSelect" class="btn sm" style="background:#070b14">
+                  <option value="all">Mostrar todas</option>
+                  <option value="warn">Só com avisos</option>
+                  <option value="annulled">Só anuladas</option>
+                </select>
+                <button type="button" id="batchAreaBtn" class="btn sm">🏷 Área em lote</button>
+                <button type="button" id="renumberSeqBtn" class="btn sm" title="Renumera 1, 2, 3... mantendo a ordem atual">⇅ Renumerar 1..N</button>
+                <button type="button" id="addQuestionBtn" class="btn sm primary">＋ Nova questão</button>
+              </div>
+            </div>
+
+            <div id="questionNav" class="q-nav"></div>
+
+            <div id="questionEditorCard">
+              <div class="swap-bar">
+                <div class="row">
+                  <span style="font-weight:950;font-size:15px;color:#fff" id="curQuestionHeading">Questão 1</span>
+                  <span id="curQuestionStatePills" class="row"></span>
+                </div>
+                <div class="row">
+                  <button type="button" id="movePrevPosBtn" class="btn sm" title="Trocar de posição com a questão anterior">◀ Subir posição</button>
+                  <button type="button" id="moveNextPosBtn" class="btn sm" title="Trocar de posição com a próxima questão">Descer posição ▶</button>
+                  <div class="row" style="background:#070b14;border:1px solid var(--line2);border-radius:10px;padding:3px 6px;gap:6px">
+                    <label for="targetPosInput" style="font-size:11px;color:var(--muted);font-weight:800">Mudar p/ nº:</label>
+                    <input id="targetPosInput" type="number" min="1" max="999" style="width:66px;padding:4px 7px;background:#0f172a;border:1px solid var(--line2);border-radius:7px;color:#fff;font-weight:900;text-align:center">
+                    <button type="button" id="swapPositionBtn" class="btn sm primary" title="Troca de lugar se esse número já existir (ex: Q10 ↔ Q20)">⇄ Trocar / Mover</button>
+                  </div>
+                  <button type="button" id="dupQuestionBtn" class="btn sm" title="Duplicar esta questão">⧉ Duplicar</button>
+                  <button type="button" id="delQuestionBtn" class="btn sm danger">🗑️ Apagar questão</button>
+                </div>
+              </div>
+
+              <div class="annulled-box" id="annulledBox">
+                <label class="row" style="cursor:pointer;gap:10px">
+                  <input id="qAnnulledCheck" type="checkbox" style="width:19px;height:19px;accent-color:#a855f7">
+                  <div>
+                    <strong style="display:block;font-size:13.5px">⚠️ Sinalizar como QUESTÃO ANULADA pela banca</strong>
+                    <span style="font-size:11.5px;color:var(--muted)">Se marcada (ou detectada no PDF), após responder no simulado aparecerá o aviso oficial de anulação pela banca.</span>
+                  </div>
+                </label>
+                <span id="annulledStatusBadge" class="pill purple hidden">ANULADA OFICIALMENTE</span>
+              </div>
+
+              <div id="qFlagsNotice" class="notice hidden"></div>
+
+              <div class="grid2" style="margin-bottom:10px">
+                <div class="field" style="margin:0">
+                  <label for="qAnswerKeySelect">Gabarito Oficial</label>
+                  <select id="qAnswerKeySelect"></select>
+                </div>
+                <div class="field" style="margin:0">
+                  <label for="qSpecialtySelect">Grande Área / Especialidade</label>
+                  <select id="qSpecialtySelect">
+                    <option value="">Não classificada</option>
+                    <option value="Clínica Médica">Clínica Médica</option>
+                    <option value="Cirurgia">Cirurgia</option>
+                    <option value="Ginecologia e Obstetrícia">Ginecologia e Obstetrícia</option>
+                    <option value="Pediatria">Pediatria</option>
+                    <option value="Preventiva e Saúde Coletiva">Preventiva e Saúde Coletiva</option>
+                    <option value="Medicina de Família e Comunidade">Medicina de Família e Comunidade</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid3" style="margin-bottom:12px">
+                <div class="field" style="margin:0">
+                  <label for="qThemeInput">Tema / Assunto (use | para subtema)</label>
+                  <input id="qThemeInput" class="input" placeholder="Ex.: Cardiologia | Hipertensão">
+                </div>
+                <div class="field" style="margin:0">
+                  <label for="qInstitutionInput">Banca / Origem da Questão</label>
+                  <input id="qInstitutionInput" class="input" placeholder="Ex.: INEP">
+                </div>
+                <div class="field" style="margin:0">
+                  <label for="qVideoUrlInput">URL Vídeo Comentário (Vimeo / opcional)</label>
+                  <input id="qVideoUrlInput" class="input" placeholder="https://vimeo.com/...">
+                </div>
+              </div>
+
+              <div class="field">
+                <label>Enunciado da Questão</label>
+                <div class="rich-tools">
+                  <button type="button" data-rich-cmd="bold" data-rich-target="qStemEditor"><b>B</b></button>
+                  <button type="button" data-rich-cmd="italic" data-rich-target="qStemEditor"><i>I</i></button>
+                  <button type="button" data-rich-cmd="underline" data-rich-target="qStemEditor"><u>U</u></button>
+                  <button type="button" data-rich-cmd="insertUnorderedList" data-rich-target="qStemEditor">• Lista</button>
+                  <button type="button" data-rich-img="qStemEditor">＋ Imagem inline</button>
+                </div>
+                <div id="qStemEditor" class="rich-editor" contenteditable="true" data-placeholder="Digite ou cole o enunciado da questão. Ctrl+V cola imagens automaticamente..."></div>
+              </div>
+
+              <div class="field">
+                <div class="row" style="justify-content:space-between">
+                  <label style="margin:0">Figuras Extraídas do PDF / Imagens da Questão</label>
+                  <button type="button" id="addQuestionImgBtn" class="btn sm">＋ Adicionar figura(s)</button>
+                  <input id="addQuestionImgFile" type="file" accept="image/*" multiple class="hidden">
+                </div>
+                <div id="qFiguresGrid" class="fig-grid"></div>
+              </div>
+
+              <div style="margin:14px 0">
+                <div class="row" style="justify-content:space-between;margin-bottom:6px">
+                  <strong style="font-size:14px">Alternativas (edite, reordene ↑↓ ou apague qualquer alternativa)</strong>
+                  <div class="row">
+                    <button type="button" id="addAltBtn" class="btn sm primary">＋ Adicionar alternativa</button>
+                  </div>
+                </div>
+                <div id="qAlternativesList" class="alt-list"></div>
+              </div>
+
+              <div class="field">
+                <label>Comentário do Professor / Explicação</label>
+                <div class="rich-tools">
+                  <button type="button" data-rich-cmd="bold" data-rich-target="qCommentEditor"><b>B</b></button>
+                  <button type="button" data-rich-cmd="italic" data-rich-target="qCommentEditor"><i>I</i></button>
+                  <button type="button" data-rich-cmd="underline" data-rich-target="qCommentEditor"><u>U</u></button>
+                  <button type="button" data-rich-cmd="insertUnorderedList" data-rich-target="qCommentEditor">• Lista</button>
+                  <button type="button" data-rich-img="qCommentEditor">＋ Imagem inline</button>
+                </div>
+                <div id="qCommentEditor" class="rich-editor" contenteditable="true" data-placeholder="Comentário detalhado, análise de alternativas, resposta oficial..."></div>
+              </div>
+
+              <input id="richInlineImageFile" type="file" accept="image/*" class="hidden">
+
+              <div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:14px;margin-top:14px">
+                <div class="row">
+                  <button type="button" id="prevQBtn" class="btn">← Questão anterior</button>
+                  <button type="button" id="nextQBtn" class="btn">Próxima questão →</button>
+                  <button type="button" id="nextWarnQBtn" class="btn amber">⚠️ Próximo aviso</button>
+                </div>
+                <div class="row">
+                  <button type="button" id="deleteWholeExamBtn" class="btn danger">🗑️ Excluir prova do Banco</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div id="previewModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="row" style="justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line)">
+        <div>
+          <strong style="font-size:16px" id="previewModalTitle">Pré-visualização no Simulador</strong>
+          <div style="font-size:11px;color:var(--muted)" id="previewModalSub"></div>
+        </div>
+        <button type="button" id="closePreviewModal" class="btn sm ghost">✕ Fechar</button>
+      </div>
+      <div class="modal-body" id="previewModalBody"></div>
+    </div>
+  </div>
+
+  <div id="batchAreaModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="width:min(680px,100%)">
+      <div class="row" style="justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line)">
+        <strong style="font-size:16px">🏷 Classificação Rápida de Especialidade</strong>
+        <button type="button" id="closeBatchAreaModal" class="btn sm ghost">✕ Fechar</button>
+      </div>
+      <div class="modal-body" id="batchAreaBody"></div>
+      <div class="row" style="justify-content:flex-end;padding:14px 20px;border-top:1px solid var(--line)">
+        <button type="button" id="applyBatchAreaBtn" class="btn primary">Aplicar alterações</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="zoomImgModal" class="modal-backdrop hidden" style="cursor:zoom-out">
+    <img id="zoomImgEl" alt="Ampliação da figura" style="max-width:96vw;max-height:94vh;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.8)">
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  const API_URL = 'https://script.google.com/macros/s/AKfycbwIqQ4FZngXTUjbgJgrJ_kG6PcAQRYeqWrcNL_a_GcLyu7ctHhGMKhFucUH3E2cGhnj/exec';
+  const BANK_TOKEN = 'a276e6f7346547f3a323c4a10267e483e6a18025ab904e33';
+  const PEPPER = 'hzmed_v2_pepper_9f4a::';
+  const DEF_HASH = 'a8fef0b23c8e285a26d3e66ee789112a60affd8c6e5d24e76536fbedb272931c';
+  const CUSTOM_AUTH_KEY = 'hfoqo_auth_custom_hash_v2';
+  const AUTH_GUARD_KEY = 'hfoqo_auth_guard_v2';
+  const DRAFTS_IDB_NAME = 'hzmed_pdf_uploader_drafts_v1';
+  const DRAFTS_STORE = 'drafts';
+
+  const ALLOWED_TAGS = new Set(['P','BR','DIV','SPAN','STRONG','B','EM','I','U','UL','OL','LI','H1','H2','H3','H4','BLOCKQUOTE','TABLE','THEAD','TBODY','TR','TH','TD','IMG','A','MARK','SUB','SUP']);
+  const REMOVE_CONTENT = new Set(['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','FORM','INPUT','BUTTON','TEXTAREA','SELECT','OPTION','VIDEO','AUDIO','SVG','MATH']);
+
+  const $ = id => document.getElementById(id);
+
+  const state = {
+    exams: [],
+    activeExam: null,
+    currentIdx: 0,
+    richImgTarget: 'qStemEditor',
+    bankFilter: 'all',
+    localDrafts: [],
+    dirty: false
+  };
+
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+  function keyText(v) {
+    return String(v == null ? '' : v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+  function slug(v) {
+    return keyText(v).replace(/ /g, '-').slice(0, 65) || 'prova-pdf';
+  }
+  function uid() {
+    return 'hzq_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+  }
+  function plainText(html) {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = String(html || '');
+    return String(tmp.textContent || tmp.innerText || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function safeUrl(value, allowDataImg = false) {
+    const x = String(value || '').trim();
+    if (!x) return false;
+    if (/^(https?:|\/|\.\.?\/|#)/i.test(x)) return true;
+    if (allowDataImg && /^data:image\/(?:png|jpe?g|gif|webp);base64,/i.test(x)) return true;
+    return false;
+  }
+  function sanitizeRichHtml(input) {
+    let raw = String(input == null ? '' : input).trim();
+    if (!raw) return '';
+    if (!/<\/?[a-z][^>]*>/i.test(raw)) {
+      raw = esc(raw).replace(/\r?\n/g, '<br>');
+    }
+    const tpl = document.createElement('template');
+    tpl.innerHTML = raw;
+    function walk(parent) {
+      Array.from(parent.childNodes).forEach(node => {
+        if (node.nodeType !== 1) return;
+        const tag = node.tagName.toUpperCase();
+        if (REMOVE_CONTENT.has(tag)) { node.remove(); return; }
+        if (!ALLOWED_TAGS.has(tag)) {
+          const frag = document.createDocumentFragment();
+          while (node.firstChild) frag.appendChild(node.firstChild);
+          walk(frag);
+          node.replaceWith(frag);
+          return;
+        }
+        Array.from(node.attributes).forEach(attr => {
+          const name = attr.name.toLowerCase();
+          const val = String(attr.value || '').trim();
+          if (name.startsWith('on') || name === 'contenteditable') { node.removeAttribute(attr.name); return; }
+          if (tag === 'IMG' && name === 'src') { if (!safeUrl(val, true)) node.removeAttribute('src'); return; }
+          if (tag === 'A' && name === 'href') { if (!safeUrl(val, false)) node.removeAttribute('href'); return; }
+          if (tag === 'DIV' && name === 'data-hz-pdf-figures') return;
+          if (['alt','title','width','height','colspan','rowspan','loading'].includes(name)) return;
+          if (name === 'style') {
+            const safe = val.split(';').map(s => s.trim()).filter(s => /^(text-align|font-weight|font-style|text-decoration|max-width|height|display|margin|border-radius)\s*:\s*[a-z0-9#.% ()-]+$/i.test(s)).join(';');
+            if (safe) node.setAttribute('style', safe); else node.removeAttribute('style');
+            return;
+          }
+          node.removeAttribute(attr.name);
+        });
+        walk(node);
+      });
+    }
+    walk(tpl.content);
+    return tpl.innerHTML;
+  }
+  function editorHtml(v) {
+    const s = String(v || '');
+    if (!s.trim()) return '';
+    if (/<\/?[a-z][^>]*>/i.test(s)) return sanitizeRichHtml(s);
+    return esc(s).replace(/\r?\n/g, '<br>');
+  }
+
+  function showNotice(el, msg, kind = 'info') {
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'notice ' + kind;
+    el.classList.remove('hidden');
+  }
+
+  async function apiCall(action, params = {}, timeout = 150000) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeout);
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ ...params, action, token: BANK_TOKEN }),
+        redirect: 'follow',
+        signal: ctrl.signal
+      });
+      const raw = await res.text();
+      let data;
+      try { data = JSON.parse(raw); } catch { throw new Error('O Apps Script não retornou JSON válido.'); }
+      if (!res.ok || data?.ok === false) throw new Error(data?.error || `Erro HTTP ${res.status}`);
+      return data;
+    } catch (e) {
+      if (e?.name === 'AbortError') throw new Error('Tempo limite excedido ao comunicar com o servidor.');
+      throw e;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function apiCallWithProgress(action, params = {}, onProgress = () => {}, timeout = 240000) {
+    const body = JSON.stringify({ ...params, action, token: BANK_TOKEN });
+    const bytes = new Blob([body]).size;
+    const totalMb = (bytes / 1024 / 1024).toFixed(2);
+    onProgress({ percent: 6, text: `Preparando envio (${totalMb} MB)...` });
+    let pct = 10;
+    const iv = setInterval(() => {
+      if (pct < 86) {
+        pct = Math.min(86, pct + Math.max(2, Math.round((88 - pct) * 0.16)));
+        onProgress({ percent: pct, text: `Enviando dados para o Banco de Questões... ${pct}% (${totalMb} MB)` });
+      } else {
+        onProgress({ percent: 92, text: 'Gravando prova no Google Sheets / Drive...' });
+      }
+    }, 320);
+    try {
+      const out = await apiCall(action, params, timeout);
+      clearInterval(iv);
+      onProgress({ percent: 100, text: 'Salvo com sucesso!' });
+      return out;
+    } catch (err) {
+      clearInterval(iv);
+      throw err;
+    }
+  }
+
+  // IndexedDB Rascunhos Locais
+  function openDraftsDb() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) return resolve(null);
+      const req = indexedDB.open(DRAFTS_IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(DRAFTS_STORE)) db.createObjectStore(DRAFTS_STORE, { keyPath: 'id' });
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  async function idbGetAllDrafts() {
+    try {
+      const db = await openDraftsDb();
+      if (!db) return [];
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(DRAFTS_STORE, 'readonly');
+        const req = tx.objectStore(DRAFTS_STORE).getAll();
+        req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+        req.onerror = () => reject(req.error);
+      });
+    } catch { return []; }
+  }
+  async function idbPutDraft(exam) {
+    try {
+      const db = await openDraftsDb();
+      if (!db) return false;
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(DRAFTS_STORE, 'readwrite');
+        tx.objectStore(DRAFTS_STORE).put(exam);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch { return false; }
+  }
+  async function idbDeleteDraft(id) {
+    try {
+      const db = await openDraftsDb();
+      if (!db) return;
+      await new Promise((resolve) => {
+        const tx = db.transaction(DRAFTS_STORE, 'readwrite');
+        tx.objectStore(DRAFTS_STORE).delete(String(id));
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    } catch {}
+  }
+
+  // Auth Gate (mesma regra do index.html e Editor)
+  (function initAuth() {
+    const gate = $('hzPdfAuthGate'), shell = $('appShell'), form = $('hzPdfAuthForm'), inp = $('hzPdfAuthInput'), err = $('hzPdfAuthErr'), tgl = $('hzPdfAuthToggle'), btn = $('hzPdfAuthSubmit');
+    function unlock() {
+      gate?.classList.add('hidden');
+      shell?.classList.remove('hidden');
+      initWorkspace().catch(console.error);
+    }
+    try { if (sessionStorage.getItem('hfoqo_logged_in') === '1') { unlock(); return; } } catch {}
+    async function digestPwd(raw) {
+      const txt = PEPPER + String(raw || '').trim();
+      if (window.crypto && crypto.subtle) {
+        try {
+          const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt));
+          return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join('');
+        } catch {}
+      }
+      const r = (v, a) => (v >>> a) | (v << (32 - a)), bytes = new TextEncoder().encode(txt), w = new Array(64), words = [];
+      for (let i = 0; i < bytes.length; i++) words[i >> 2] |= bytes[i] << (24 - (i % 4) * 8);
+      const bl = bytes.length * 8; words[bl >> 5] |= 0x80 << (24 - bl % 32); words[(((bl + 64) >> 9) << 4) + 15] = bl;
+      const h = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+      const k = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+      for (let j = 0; j < words.length; j += 16) {
+        for (let i = 0; i < 64; i++) w[i] = i < 16 ? (words[j + i] || 0) : ((w[i - 16] + ((r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3))) + w[i - 7] + ((r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10)))) | 0);
+        let [a,b,c,d,e,f,g,hh] = h;
+        for (let i = 0; i < 64; i++) { const t1 = (hh + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ ((~e) & g)) + k[i] + w[i]) | 0, t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0; hh = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0; }
+        [a,b,c,d,e,f,g,hh].forEach((v, idx) => { h[idx] = (h[idx] + v) | 0; });
+      }
+      return h.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+    }
+    tgl?.addEventListener('click', () => { const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; tgl.textContent = show ? 'Ocultar' : 'Ver'; });
+    form?.addEventListener('submit', async e => {
+      e.preventDefault();
+      let g = { fails: 0, lockedUntil: 0 }; try { g = JSON.parse(localStorage.getItem(AUTH_GUARD_KEY) || '{}'); } catch {}
+      if (Number(g.lockedUntil || 0) > Date.now()) { const s = Math.ceil((g.lockedUntil - Date.now()) / 1000); showNotice(err, `Bloqueio temporário: aguarde ${s}s.`, 'err'); return; }
+      const pwd = String(inp?.value || '').trim();
+      if (!pwd) { showNotice(err, 'Digite a senha.', 'err'); return; }
+      btn.disabled = true; btn.textContent = 'Verificando…'; err.classList.add('hidden');
+      try {
+        const dig = await digestPwd(pwd);
+        let ok = false, srvUsed = false, srvMsg = '';
+        try {
+          const r = await apiCall('verifyAuthPassword', { digest: dig, clientKey: 'pdf_uploader_client' }, 12000);
+          if (r && r.ok && r.authenticated) { ok = true; srvUsed = true; try { localStorage.setItem(CUSTOM_AUTH_KEY, dig); } catch {} }
+          else if (r && (r.locked || r.error === 'Senha incorreta.')) { srvUsed = true; srvMsg = r.error || 'Senha incorreta.'; }
+        } catch {}
+        if (!srvUsed) {
+          let cust = ''; try { cust = String(localStorage.getItem(CUSTOM_AUTH_KEY) || '').trim(); } catch {}
+          const exp = /^[0-9a-f]{64}$/i.test(cust) ? cust : DEF_HASH;
+          ok = Boolean(dig && dig === exp);
+        }
+        if (ok) {
+          try { localStorage.setItem(AUTH_GUARD_KEY, JSON.stringify({ fails: 0, lockedUntil: 0 })); sessionStorage.setItem('hfoqo_logged_in', '1'); } catch {}
+          inp.value = ''; unlock();
+        } else {
+          const fails = (Number(g.fails) || 0) + 1;
+          const lockMs = fails >= 10 ? 300000 : (fails >= 5 ? 30000 : 0);
+          try { localStorage.setItem(AUTH_GUARD_KEY, JSON.stringify({ fails, lockedUntil: lockMs ? Date.now() + lockMs : 0 })); } catch {}
+          showNotice(err, srvMsg || (lockMs ? 'Muitas tentativas incorretas. Aguarde 30s.' : 'Senha incorreta.'), 'err');
+        }
+      } finally { btn.disabled = false; btn.textContent = 'Desbloquear Enviador PDF'; }
+    });
+  })();
+
+  // Compressão de imagem para envio seguro ao Apps Script e renderização no site
+  function compressFileToDataUrl(file, maxDim = 1100, quality = 0.80) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Falha ao ler arquivo de imagem.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Falha ao decodificar imagem.'));
+        img.onload = () => {
+          const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+          const w = Math.max(1, Math.round((img.width || 1) * scale));
+          const h = Math.max(1, Math.round((img.height || 1) * scale));
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          const ctx = c.getContext('2d', { alpha: false });
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          let q = quality, dataUrl = c.toDataURL('image/jpeg', q);
+          while (dataUrl.length > 260000 && q > 0.45) { q -= 0.1; dataUrl = c.toDataURL('image/jpeg', q); }
+          c.width = 1; c.height = 1;
+          resolve(dataUrl);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function canvasToQuestionImage(canvas, maxChars = 280000) {
+    let width = canvas.width, height = canvas.height, quality = 0.84, dataUrl = '';
+    const maxStartDim = 1050;
+    if (Math.max(width, height) > maxStartDim) {
+      const s = maxStartDim / Math.max(width, height);
+      width = Math.max(1, Math.round(width * s));
+      height = Math.max(1, Math.round(height * s));
+    }
+    const work = document.createElement('canvas');
+    const ctx = work.getContext('2d', { alpha: false });
+    for (let attempt = 0; attempt < 7; attempt++) {
+      work.width = Math.max(1, Math.round(width));
+      work.height = Math.max(1, Math.round(height));
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, work.width, work.height);
+      ctx.drawImage(canvas, 0, 0, work.width, work.height);
+      dataUrl = work.toDataURL('image/jpeg', quality);
+      if (dataUrl.length <= maxChars) break;
+      if (quality > 0.54) quality -= 0.1;
+      else { width *= 0.84; height *= 0.84; quality = 0.65; }
+    }
+    work.width = 1; work.height = 1;
+    return dataUrl;
+  }
+
+  // Extrator & Parser do PDF no formato exato (Questão N:, A.–E., GABARITO, COMENTÁRIOS)
+  async function pdfPagesToText(buffer, progress) {
+    if (!window.pdfjsLib) throw new Error('A biblioteca PDF.js não carregou. Recarregue a página e tente novamente.');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+    const pages = [];
+    for (let n = 1; n <= pdf.numPages; n++) {
+      const page = await pdf.getPage(n);
+      const tc = await page.getTextContent();
+      const viewport = page.getViewport({ scale: 1 });
+      const lines = [];
+      tc.items.forEach(item => {
+        if (!item.str || !item.str.trim()) return;
+        const tr = item.transform || [1, 0, 0, 10, 0, 0];
+        const x = Number(tr[4] || 0), baseline = Number(tr[5] || 0);
+        const y = viewport.convertToViewportPoint(x, baseline)[1];
+        const fontSize = Math.max(6, Math.abs(Number(tr[3] || 10)));
+        let line = lines.find(l => Math.abs(l.baseline - y) < 2.8);
+        if (!line) { line = { baseline: y, top: Math.max(0, y - fontSize), items: [] }; lines.push(line); }
+        line.top = Math.min(line.top, Math.max(0, y - fontSize));
+        line.items.push({ x, str: item.str.trim() });
+      });
+      lines.sort((a, b) => a.top - b.top);
+      lines.forEach(line => {
+        line.items.sort((a, b) => a.x - b.x);
+        line.text = line.items.map(v => v.str).filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+      });
+      pages.push({ text: lines.map(l => l.text).filter(Boolean).join('\n'), lines, width: viewport.width, height: viewport.height });
+      progress(n, pdf.numPages);
+    }
+    return { pdf, pages };
+  }
+
+  function cleanPdfText(text) {
+    return String(text || '')
+      .replace(/\r/g, '\n')
+      .replace(/\f/g, '\n')
+      .replace(/^\s*QUEST[ÕO]ES\s*\|?\s*\d*\s*$/gim, '')
+      .replace(/^\s*COMENT[ÁA]RIOS\s*\|?\s*\d*\s*$/gim, '')
+      .replace(/^\s*GABARITO\s*\|?\s*\d*\s*$/gim, '')
+      .replace(/^\s*\|\s*\d+\s*$/gm, '')
+      .replace(/[ \t]+\n/g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+
+  function findHeaderIndex(pages, regex) {
+    for (let i = 0; i < pages.length; i++) {
+      const first = (pages[i].lines || []).slice(0, 10).map(l => l.text.trim());
+      if (first.some(l => regex.test(l))) return i;
+    }
+    return -1;
+  }
+
+  function collectCommentBlocks(text) {
+    const rx = /(?:^|\n)\s*Quest[ãa]o\s+(\d+)\s*[:.)\-–]/gim;
+    const matches = [...text.matchAll(rx)];
+    const out = {};
+    matches.forEach((m, i) => {
+      const a = m.index + m[0].length;
+      const b = i + 1 < matches.length ? matches[i + 1].index : text.length;
+      out[Number(m[1])] = text.slice(a, b);
+    });
+    return out;
+  }
+
+  function parseAnswerKey(text) {
+    const answers = {};
+    const annulledMap = {};
+    // Ex.: 12 - ANULADA | 12 - * | 12 - X | 12 - C | 12 - NULA
+    const rxAnnulled = /(?:^|\s)(\d{1,3})\s*[-–:]\s*(ANULAD[AO]|NULA|CANCELAD[AO]|\*|X(?:\s*-\s*ANULAD[AO])?|-)(?=\s|$|[,;])/gim;
+    let ma;
+    while ((ma = rxAnnulled.exec(text))) {
+      annulledMap[Number(ma[1])] = true;
+    }
+    const rx = /(?:^|\s)(\d{1,3})\s*[-–:]\s*([A-E])\b/gim;
+    let m;
+    while ((m = rx.exec(text))) {
+      const num = Number(m[1]);
+      if (!annulledMap[num]) answers[num] = m[2].toUpperCase();
+    }
+    return { answers, annulledMap };
+  }
+
+  function extractAlternativeFeedback(comment) {
+    const out = [];
+    const rx = /Alternativa\s*([A-E])\s*:\s*(CORRETA|INCORRETA)\s*\.?\s*([\s\S]*?)(?=(?:\n\s*Alternativa\s*[A-H]\s*:|\n\s*Resposta(?:\s+final)?\s*:|\n\s*Resposta\s+da\s+Banca\s*:|\n\s*Quest[ãa]o\s+\d+\s*:|$))/gim;
+    let m;
+    while ((m = rx.exec(comment))) out.push({ letra: m[1].toUpperCase(), status: m[2].toUpperCase(), explicacao: m[3].trim() });
+    return out;
+  }
+
+  function commentAnswerLetters(comment) {
+    const out = [];
+    const rx = /Resposta(?:\s+final)?\s*:\s*(?:Alternativa\s*)?([A-E])\b/gim;
+    let m;
+    while ((m = rx.exec(comment))) out.push(m[1].toUpperCase());
+    return out;
+  }
+
+  function isAnnulledText(text) {
+    const t = String(text || '');
+    return /(?:QUEST[ÃA]O\s+ANULADA|ANULADA\s+PELA\s+BANCA|ANULADA\s+OFICIALMENTE|ANULA[ÇC][ÃA]O\s+DA\s+QUEST[ÃA]O)/i.test(t)
+      && !/(?:n[ãa]o\s+foi\s+anulada|mantida\s+sem\s+anula)/i.test(t);
+  }
+
+  function imageRectFromDraw(ctx, args) {
+    let dx, dy, dw, dh;
+    const source = args[0];
+    if (args.length === 3) { dx = Number(args[1]); dy = Number(args[2]); dw = Number(source && source.width || 0); dh = Number(source && source.height || 0); }
+    else if (args.length === 5) { dx = Number(args[1]); dy = Number(args[2]); dw = Number(args[3]); dh = Number(args[4]); }
+    else if (args.length === 9) { dx = Number(args[5]); dy = Number(args[6]); dw = Number(args[7]); dh = Number(args[8]); }
+    else return null;
+    if (![dx, dy, dw, dh].every(Number.isFinite) || !dw || !dh) return null;
+    const m = ctx.getTransform();
+    const pts = [[dx, dy], [dx + dw, dy], [dx, dy + dh], [dx + dw, dy + dh]].map(([x, y]) => ({ x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f }));
+    return { left: Math.min(...pts.map(p => p.x)), right: Math.max(...pts.map(p => p.x)), top: Math.min(...pts.map(p => p.y)), bottom: Math.max(...pts.map(p => p.y)) };
+  }
+
+  function findQuestionMarkers(pages, frontEnd) {
+    const markers = [];
+    for (let pageIndex = 0; pageIndex < frontEnd; pageIndex++) {
+      (pages[pageIndex].lines || []).forEach(line => {
+        const m = line.text.match(/^\s*Quest[ãa]o\s+(\d+)\s*[:.)\-–]/i);
+        if (m) markers.push({ number: Number(m[1]), pageIndex, top: line.top });
+      });
+    }
+    return markers.sort((a, b) => a.pageIndex - b.pageIndex || a.top - b.top);
+  }
+
+  async function extractQuestionImages(pdf, pages, frontEnd, progress) {
+    const scale = 1.5, pageImages = [];
+    const markers = findQuestionMarkers(pages, frontEnd);
+    for (let pageIndex = 0; pageIndex < frontEnd; pageIndex++) {
+      const page = await pdf.getPage(pageIndex + 1);
+      const viewport = page.getViewport({ scale });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      const ctx = canvas.getContext('2d', { alpha: false });
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const found = [];
+      const original = ctx.drawImage;
+      ctx.drawImage = function(...args) {
+        try {
+          const rect = imageRectFromDraw(ctx, args);
+          if (rect) {
+            const w = rect.right - rect.left, h = rect.bottom - rect.top, cx = (rect.left + rect.right) / 2, cy = (rect.top + rect.bottom) / 2;
+            const inside = rect.right > 0 && rect.bottom > 0 && rect.left < canvas.width && rect.top < canvas.height;
+            const contentSize = w >= 85 * scale && h >= 40 * scale;
+            const notHeaderFooter = cy > 28 * scale && cy < canvas.height - 32 * scale;
+            const notWatermark = cx < canvas.width * 0.88;
+            const notPageBackground = !(w > canvas.width * 0.75 && h > canvas.height * 0.75);
+            if (inside && contentSize && notHeaderFooter && notWatermark && notPageBackground) found.push(rect);
+          }
+        } catch {}
+        return original.apply(this, args);
+      };
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      ctx.drawImage = original;
+      found.sort((a, b) => a.top - b.top || a.left - b.left);
+      found.forEach(rect => {
+        const left = Math.max(0, Math.floor(rect.left - 2 * scale));
+        const top = Math.max(0, Math.floor(rect.top - 2 * scale));
+        const right = Math.min(canvas.width, Math.ceil(rect.right + 2 * scale));
+        const bottom = Math.min(canvas.height, Math.ceil(rect.bottom + 2 * scale));
+        const width = right - left, height = bottom - top;
+        if (width < 75 || height < 42) return;
+        const crop = document.createElement('canvas');
+        crop.width = width; crop.height = height;
+        crop.getContext('2d', { alpha: false }).drawImage(canvas, left, top, width, height, 0, 0, width, height);
+        const dataUrl = canvasToQuestionImage(crop);
+        pageImages.push({ pageIndex, pageNumber: pageIndex + 1, left, top, right, bottom, centerY: (rect.top + rect.bottom) / 2 / scale, dataUrl });
+        crop.width = 1; crop.height = 1;
+      });
+      canvas.width = 1; canvas.height = 1;
+      progress(pageIndex + 1, frontEnd);
+    }
+    pageImages.sort((a, b) => a.pageIndex - b.pageIndex || a.centerY - b.centerY || a.left - b.left);
+    let activeQuestion = null;
+    for (let pageIndex = 0; pageIndex < frontEnd; pageIndex++) {
+      const pageMarkers = markers.filter(m => m.pageIndex === pageIndex).sort((a, b) => a.top - b.top);
+      const imagesOnPage = pageImages.filter(img => img.pageIndex === pageIndex);
+      imagesOnPage.forEach(img => {
+        const local = pageMarkers.filter(m => m.top <= img.centerY).pop();
+        const owner = local || activeQuestion;
+        img.questionNumber = owner ? owner.number : null;
+      });
+      if (pageMarkers.length) activeQuestion = pageMarkers[pageMarkers.length - 1];
+    }
+    return { pageImages, markerCount: markers.length, scale };
+  }
+
+  function buildQuestionTextWithoutEmbeddedImages(pages, frontEnd, pageImages, scale) {
+    const chunks = [];
+    for (let pageIndex = 0; pageIndex < frontEnd; pageIndex++) {
+      const imgs = pageImages.filter(img => img.pageIndex === pageIndex);
+      const lines = (pages[pageIndex].lines || []).filter(line => {
+        return !imgs.some(img => {
+          const y1 = img.top / scale - 3, y2 = img.bottom / scale + 3, x1 = img.left / scale - 3, x2 = img.right / scale + 3;
+          const insideY = line.top >= y1 && line.top <= y2;
+          const intersectsX = line.items.some(item => item.x >= x1 && item.x <= x2);
+          return insideY && intersectsX;
+        });
+      });
+      chunks.push(lines.map(l => l.text).join('\n'));
+    }
+    return cleanPdfText(chunks.join('\n\n'));
+  }
+
+  function parseFrontQuestions(frontText, keyResult, commentsMap, meta) {
+    const matches = [...frontText.matchAll(/(?:^|\n)\s*Quest[ãa]o\s+(\d+)\s*[:.)\-–]/gim)];
+    const questions = [];
+    const { answers, annulledMap } = keyResult;
+    matches.forEach((m, i) => {
+      const number = Number(m[1]);
+      const begin = m.index + m[0].length;
+      const end = i + 1 < matches.length ? matches[i + 1].index : frontText.length;
+      const body = cleanPdfText(frontText.slice(begin, end));
+      const altRx = /(?:^|\n)\s*([A-E])\s*[.)]\s*/gim;
+      const altMatches = [...body.matchAll(altRx)];
+      const stemPlain = cleanPdfText(altMatches.length ? body.slice(0, altMatches[0].index + altMatches[0][0].lastIndexOf(altMatches[0][1])) : body);
+      const alternatives = altMatches.map((a, j) => {
+        const tStart = a.index + a[0].length;
+        const tEnd = j + 1 < altMatches.length ? altMatches[j + 1].index : body.length;
+        return { id: a[1].toUpperCase(), texto: esc(cleanPdfText(body.slice(tStart, tEnd))).replace(/\r?\n/g, '<br>') };
+      }).filter(a => plainText(a.texto));
+
+      while (alternatives.length < 2) {
+        alternatives.push({ id: String.fromCharCode(65 + alternatives.length), texto: '' });
+      }
+
+      const commentPlain = cleanPdfText(commentsMap[number] || '');
+      const answerKey = String(answers[number] || '').toUpperCase();
+      const isAnnulled = Boolean(annulledMap[number] || isAnnulledText(commentPlain) || isAnnulledText(stemPlain));
+
+      const flags = [];
+      if (isAnnulled) flags.push('Questão identificada como ANULADA no PDF.');
+      const commentKeys = commentAnswerLetters(commentPlain);
+      if (!isAnnulled && commentKeys.length && answerKey && commentKeys[commentKeys.length - 1] !== answerKey) {
+        flags.push(`Resposta citada no comentário (${commentKeys[commentKeys.length - 1]}) diverge do GABARITO (${answerKey}).`);
+      }
+      const markedCorrect = extractAlternativeFeedback(commentPlain).filter(f => f.status === 'CORRETA').map(f => f.letra);
+      if (!isAnnulled && answerKey && markedCorrect.length && !markedCorrect.includes(answerKey)) {
+        flags.push(`Comentário aponta ${markedCorrect.join(', ')} como CORRETA; GABARITO indica ${answerKey}.`);
+      }
+      if (!isAnnulled && !answerKey) flags.push('Resposta não encontrada na página GABARITO.');
+      if (alternatives.filter(a => plainText(a.texto)).length < 2 && !isAnnulled) flags.push('Menos de 2 alternativas identificadas.');
+      if (!commentPlain) flags.push('Bloco de comentário não encontrado.');
+
+      questions.push({
+        id: uid(),
+        number,
+        stem: stemPlain ? `<p>${esc(stemPlain).replace(/\r?\n/g, '<br>')}</p>` : '',
+        alternatives: alternatives.map(a => ({ ...a, correta: !isAnnulled && a.id === answerKey })),
+        answerKey,
+        annulled: isAnnulled,
+        specialty: meta.defaultSpecialty || '',
+        theme: '',
+        institution: meta.institution || '',
+        year: meta.year || '',
+        commentary: commentPlain ? editorHtml(commentPlain) : '',
+        videoUrl: '',
+        imagens: [],
+        flags
+      });
+    });
+    return questions;
+  }
+
+  async function parsePdfFile(file, meta) {
+    const buffer = await file.arrayBuffer();
+    const { pdf, pages } = await pdfPagesToText(buffer, (done, total) => {
+      $('parseProgressFill').style.width = Math.round(done / Math.max(1, total) * 40) + '%';
+      $('parseProgressText').textContent = `Lendo texto das páginas (${done}/${total})...`;
+    });
+
+    const keyPage = findHeaderIndex(pages, /^GABARITO(?:\s*\|\s*\d+)?$/i);
+    const commentsPage = findHeaderIndex(pages, /^COMENT[ÁA]RIOS(?:\s*\|\s*\d+)?$/i);
+    const frontEnd = keyPage >= 0 ? keyPage : (commentsPage >= 0 ? commentsPage : pages.length);
+
+    const imgRes = await extractQuestionImages(pdf, pages, frontEnd, (done, total) => {
+      $('parseProgressFill').style.width = (40 + Math.round(done / Math.max(1, total) * 40)) + '%';
+      $('parseProgressText').textContent = `Extraindo figuras incorporadas (${done}/${total})...`;
+    });
+
+    $('parseProgressFill').style.width = '90%';
+    $('parseProgressText').textContent = 'Montando questões, gabarito e comentários...';
+
+    const frontText = buildQuestionTextWithoutEmbeddedImages(pages, frontEnd, imgRes.pageImages, imgRes.scale);
+    const keyEnd = commentsPage > keyPage && keyPage >= 0 ? commentsPage : (keyPage >= 0 ? pages.length : -1);
+    const keyText = keyPage >= 0 ? pages.slice(keyPage, keyEnd > keyPage ? keyEnd : keyPage + 1).map(p => p.text).join('\n') : '';
+    const keyResult = parseAnswerKey(keyText);
+    const commentStart = commentsPage >= 0 ? commentsPage : (keyPage >= 0 ? keyEnd : pages.length);
+    const commentText = cleanPdfText(pages.slice(commentStart).map(p => p.text).join('\n\n'));
+    const commentsMap = collectCommentBlocks(commentText);
+
+    const questions = parseFrontQuestions(frontText, keyResult, commentsMap, meta);
+    const byNum = new Map(questions.map(q => [Number(q.number), q]));
+    imgRes.pageImages.forEach(img => {
+      const q = byNum.get(Number(img.questionNumber));
+      if (q) q.imagens.push({ dataUrl: img.dataUrl, nome: `Figura P.${img.pageNumber}` });
+    });
+
+    $('parseProgressFill').style.width = '100%';
+    $('parseProgressText').textContent = 'Extração concluída!';
+
+    return {
+      pagesCount: pages.length,
+      questions,
+      keyCount: Object.keys(keyResult.answers).length,
+      annulledCount: questions.filter(q => q.annulled).length,
+      commentCount: Object.keys(commentsMap).length,
+      imageCount: questions.reduce((n, q) => n + q.imagens.length, 0)
+    };
+  }
+
+  // Serialização bidirecional entre Editor <-> Backend (index.html)
+  function stripPdfFiguresFromStem(stemHtml) {
+    const raw = String(stemHtml || '');
+    const tpl = document.createElement('template');
+    tpl.innerHTML = raw;
+    const figs = [];
+    tpl.content.querySelectorAll('[data-hz-pdf-figures="1"] img').forEach((img, idx) => {
+      const src = img.getAttribute('src') || '';
+      if (src) figs.push({ dataUrl: src, nome: img.getAttribute('alt') || `Figura ${idx + 1}` });
+    });
+    tpl.content.querySelectorAll('[data-hz-pdf-figures="1"]').forEach(el => el.remove());
+    return { cleanStem: tpl.innerHTML.trim(), figs };
+  }
+
+  function buildStemWithFigures(cleanStemHtml, figs) {
+    const stem = sanitizeRichHtml(cleanStemHtml);
+    const validFigs = (Array.isArray(figs) ? figs : []).filter(f => safeUrl(typeof f === 'string' ? f : f?.dataUrl, true));
+    if (!validFigs.length) return stem;
+    const imgsHtml = validFigs.map((f, i) => {
+      const src = typeof f === 'string' ? f : f.dataUrl;
+      const alt = esc(f?.nome || `Figura ${i + 1}`);
+      return `<p><img src="${esc(src)}" alt="${alt}" style="max-width:100%;height:auto;display:block;margin:10px auto;border-radius:10px"></p>`;
+    }).join('');
+    return `${stem}<div data-hz-pdf-figures="1">${imgsHtml}</div>`;
+  }
+
+  function normalizeLoadedExamForEditor(rawExam) {
+    const ex = JSON.parse(JSON.stringify(rawExam || {}));
+    const qs = Array.isArray(ex.questions) ? ex.questions : [];
+    return {
+      id: String(ex.id || `hzmed_${slug(ex.title || 'prova')}_${Date.now().toString(36)}`),
+      title: String(ex.title || ex.titulo || 'Prova sem título'),
+      institution: String(ex.institution || ex.banca || 'INEP'),
+      year: String(ex.year || ex.ano || ''),
+      specialty: String(ex.specialty || ''),
+      theme: String(ex.theme || ''),
+      moduleScope: String(ex.moduleScope || 'shared'),
+      status: String(ex.status || 'publicada').toLowerCase() === 'rascunho' ? 'rascunho' : 'publicada',
+      updatedAt: ex.updatedAt || new Date().toISOString(),
+      sourceKind: ex.sourceKind || 'pdf-uploader',
+      questions: qs.map((q, idx) => {
+        const { cleanStem, figs } = stripPdfFiguresFromStem(q.stem || q.enunciado || '');
+        const extraFigs = Array.isArray(q.imagens) ? q.imagens.map(x => typeof x === 'string' ? { dataUrl: x, nome: 'Figura' } : x).filter(x => safeUrl(x?.dataUrl || x?.url, true)).map(x => ({ dataUrl: x.dataUrl || x.url, nome: x.nome || 'Figura' })) : [];
+        const mergedFigs = figs.length ? figs : extraFigs;
+        const alts = (Array.isArray(q.alternatives || q.options) ? (q.alternatives || q.options) : []).map((a, ai) => ({
+          id: String(a.id || a.letra || String.fromCharCode(65 + ai)).toUpperCase(),
+          texto: sanitizeRichHtml(a.texto || a.text || ''),
+          correta: Boolean(a.correta)
+        }));
+        while (alts.length < 2) alts.push({ id: String.fromCharCode(65 + alts.length), texto: '', correta: false });
+        const annulled = Boolean(q.annulled ?? q.anulada) || /^anulada?$/i.test(String(q.answerKey || '').trim());
+        const ak = annulled && /^anulada?$/i.test(String(q.answerKey || '').trim()) ? '' : String(q.answerKey || q.gabarito || '').toUpperCase().trim();
+        return {
+          id: q.id || `${ex.id || 'exam'}:${uid()}`,
+          number: Number(q.number || q.numero || idx + 1) || (idx + 1),
+          stem: editorHtml(cleanStem),
+          alternatives: alts.map((a, ai) => ({ id: String.fromCharCode(65 + ai), texto: a.texto, correta: !annulled && a.id === ak })),
+          answerKey: ak,
+          annulled,
+          specialty: String(q.specialty || ''),
+          theme: String(q.theme || q.tema || ''),
+          institution: String(q.institution || q.instituicao || ex.institution || ''),
+          year: String(q.year || q.ano || ex.year || ''),
+          commentary: editorHtml(q.commentary || q.comentario || ''),
+          videoUrl: String(q.videoUrl || ''),
+          imagens: mergedFigs,
+          flags: Array.isArray(q.flags) ? q.flags : []
+        };
+      }).sort((a, b) => a.number - b.number)
+    };
+  }
+
+  function serializeExamForBackend(exam, overrideStatus = null) {
+    const scope = exam.moduleScope || 'shared';
+    const finalStatus = overrideStatus || exam.status || 'publicada';
+    const sorted = [...(exam.questions || [])].sort((a, b) => Number(a.number) - Number(b.number));
+    return {
+      id: String(exam.id),
+      title: String(exam.title || 'Prova sem título').trim(),
+      specialty: String(exam.specialty || '').trim(),
+      year: String(exam.year || '').trim(),
+      institution: String(exam.institution || 'Outras').trim(),
+      theme: String(exam.theme || '').trim(),
+      moduleScope: scope,
+      status: finalStatus,
+      sourceKind: 'pdf-uploader',
+      updatedAt: new Date().toISOString(),
+      questions: sorted.map((q, idx) => {
+        const num = Number(q.number || idx + 1) || (idx + 1);
+        const fullStem = buildStemWithFigures(q.stem, q.imagens);
+        const isAnnulled = Boolean(q.annulled);
+        const ak = String(q.answerKey || '').toUpperCase().trim();
+        const opts = (q.alternatives || []).map((a, ai) => {
+          const letter = String.fromCharCode(65 + ai);
+          return {
+            id: letter,
+            texto: sanitizeRichHtml(a.texto || ''),
+            correta: !isAnnulled && Boolean(ak && letter === ak)
+          };
+        }).filter(a => a.id && (plainText(a.texto) || /<img\b/i.test(a.texto) || isAnnulled));
+        return {
+          id: q.id || `${exam.id}:${uid()}`,
+          number: num,
+          stem: fullStem,
+          plainText: plainText(q.stem),
+          alternatives: opts,
+          answerKey: ak,
+          annulled: isAnnulled,
+          anulada: isAnnulled,
+          theme: String(q.theme || '').trim(),
+          specialty: String(q.specialty || exam.specialty || '').trim(),
+          institution: String(q.institution || exam.institution || '').trim(),
+          year: String(q.year || exam.year || '').trim(),
+          commentary: sanitizeRichHtml(q.commentary || ''),
+          videoUrl: String(q.videoUrl || '').trim(),
+          richStyleVersion: 2,
+          moduleScope: scope
+        };
+      })
+    };
+  }
+
+  // UI Sync & Rendering
+  function syncCurrentQuestionFromDom() {
+    const ex = state.activeExam;
+    if (!ex || !ex.questions[state.currentIdx]) return;
+    const q = ex.questions[state.currentIdx];
+    q.annulled = Boolean($('qAnnulledCheck').checked);
+    q.answerKey = $('qAnswerKeySelect').value;
+    q.specialty = $('qSpecialtySelect').value;
+    q.theme = $('qThemeInput').value.trim();
+    q.institution = $('qInstitutionInput').value.trim();
+    q.videoUrl = $('qVideoUrlInput').value.trim();
+    q.stem = sanitizeRichHtml($('qStemEditor').innerHTML);
+    q.commentary = sanitizeRichHtml($('qCommentEditor').innerHTML);
+    document.querySelectorAll('#qAlternativesList textarea[data-alt-index]').forEach(ta => {
+      const idx = Number(ta.dataset.altIndex);
+      if (q.alternatives[idx]) {
+        q.alternatives[idx].texto = sanitizeRichHtml(ta.value);
+        q.alternatives[idx].correta = !q.annulled && q.alternatives[idx].id === q.answerKey;
+      }
+    });
+    updatePayloadEstimate();
+  }
+
+  function syncExamMetaFromDom() {
+    if (!state.activeExam) return;
+    state.activeExam.title = $('examTitleInput').value.trim() || 'Prova sem título';
+    state.activeExam.institution = $('examInstitutionInput').value.trim() || 'Outras';
+    state.activeExam.year = $('examYearInput').value.trim();
+    state.activeExam.specialty = $('examSpecialtyInput').value;
+    state.activeExam.moduleScope = $('examScopeSelect').value;
+    state.activeExam.status = $('examPublishSelect').value;
+    $('editorHeaderTitle').textContent = state.activeExam.title;
+    updatePayloadEstimate();
+  }
+
+  function updatePayloadEstimate() {
+    if (!state.activeExam) return;
+    try {
+      const bytes = new Blob([JSON.stringify(serializeExamForBackend(state.activeExam))]).size;
+      const label = bytes > 1024 * 1024 ? (bytes / 1024 / 1024).toFixed(2) + ' MB' : Math.round(bytes / 1024) + ' KB';
+      $('editorPayloadSize').textContent = label;
+    } catch {}
+  }
+
+  function getQuestionIssues(q) {
+    const warns = [];
+    if (!plainText(q.stem) && !/<img\b/i.test(q.stem) && !(q.imagens || []).length) warns.push('Sem enunciado');
+    const validAlts = (q.alternatives || []).filter(a => plainText(a.texto) || /<img\b/i.test(a.texto));
+    if (!q.annulled) {
+      if (validAlts.length < 2) warns.push('Menos de 2 alternativas');
+      if (!q.answerKey || !validAlts.some(a => a.id === q.answerKey)) warns.push('Sem gabarito válido');
+    }
+    return warns;
+  }
+
+  function renderQuestionNav() {
+    const ex = state.activeExam;
+    if (!ex) return;
+    const nav = $('questionNav');
+    nav.innerHTML = '';
+    const filter = $('navFilterSelect').value;
+    let annulledCount = 0, warnCount = 0;
+    ex.questions.forEach((q, idx) => {
+      const issues = getQuestionIssues(q);
+      if (q.annulled) annulledCount++;
+      if (issues.length || (q.flags || []).length) warnCount++;
+      if (filter === 'annulled' && !q.annulled) return;
+      if (filter === 'warn' && !issues.length && !(q.flags || []).length) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'qbtn' + (idx === state.currentIdx ? ' active' : '') + (q.annulled ? ' annulled' : issues.length ? ' warn' : '');
+      btn.textContent = q.number + ((q.imagens || []).length ? ' 🖼' : '') + (q.annulled ? ' ⚠' : '');
+      btn.title = `Questão ${q.number}` + (q.annulled ? ' · ANULADA' : '') + (issues.length ? ' · ' + issues.join(', ') : '');
+      btn.addEventListener('click', () => {
+        syncCurrentQuestionFromDom();
+        state.currentIdx = idx;
+        renderQuestionNav();
+        renderQuestionEditor();
+      });
+      nav.appendChild(btn);
+    });
+    $('questionCountPill').textContent = `${ex.questions.length} questões`;
+    $('annulledCountPill').textContent = `${annulledCount} anulada(s)`;
+    $('annulledCountPill').classList.toggle('hidden', annulledCount === 0);
+    $('warningCountPill').textContent = `${warnCount} aviso(s)`;
+    $('warningCountPill').classList.toggle('hidden', warnCount === 0);
+  }
+
+  function renderAlternativesEditor(q) {
+    const root = $('qAlternativesList');
+    root.innerHTML = '';
+    q.alternatives = Array.isArray(q.alternatives) ? q.alternatives : [];
+    const sel = $('qAnswerKeySelect');
+    sel.innerHTML = '<option value="">Sem gabarito (Anulada / Indefinida)</option>';
+    q.alternatives.forEach((a, i) => {
+      a.id = String.fromCharCode(65 + i);
+      const opt = document.createElement('option');
+      opt.value = a.id;
+      opt.textContent = `Alternativa ${a.id}`;
+      sel.appendChild(opt);
+    });
+    sel.value = q.alternatives.some(a => a.id === q.answerKey) ? q.answerKey : '';
+    q.answerKey = sel.value;
+
+    q.alternatives.forEach((a, i) => {
+      const isCorrect = !q.annulled && q.answerKey === a.id;
+      const row = document.createElement('div');
+      row.className = 'alt-row' + (isCorrect ? ' is-correct' : '');
+
+      const radioWrap = document.createElement('label');
+      radioWrap.style.cssText = 'display:flex;align-items:center;gap:4px;padding-top:9px;cursor:pointer';
+      radioWrap.title = `Definir alternativa ${a.id} como gabarito correto`;
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'qCorrectRadio';
+      radio.value = a.id;
+      radio.checked = isCorrect;
+      radio.style.cssText = 'width:17px;height:17px;accent-color:#22c55e;cursor:pointer';
+      radio.addEventListener('change', () => {
+        if (!radio.checked) return;
+        syncCurrentQuestionFromDom();
+        q.answerKey = a.id;
+        $('qAnswerKeySelect').value = a.id;
+        renderAlternativesEditor(q);
+        renderQuestionNav();
+      });
+      radioWrap.appendChild(radio);
+
+      const badge = document.createElement('div');
+      badge.className = 'alt-letter';
+      badge.textContent = a.id;
+
+      const ta = document.createElement('textarea');
+      ta.dataset.altIndex = String(i);
+      ta.rows = 2;
+      ta.value = plainText(a.texto) || (/<img\b/i.test(a.texto) ? a.texto : '');
+      if (/<(?:strong|b|em|i|u|br|img|sup|sub)\b/i.test(a.texto) && !/^[^<]+$/.test(a.texto)) {
+        // Keep clean readable text with linebreaks in textarea when HTML is simple, or raw if formatted
+        const tmp = document.createElement('div');
+        tmp.innerHTML = String(a.texto).replace(/<br\s*\/?>/gi, '\n');
+        if (!tmp.querySelector('img')) ta.value = tmp.textContent || '';
+      }
+      ta.placeholder = `Texto da alternativa ${a.id}...`;
+      ta.addEventListener('input', () => {
+        q.alternatives[i].texto = sanitizeRichHtml(ta.value);
+        state.dirty = true;
+        updatePayloadEstimate();
+      });
+
+      const actions = document.createElement('div');
+      actions.className = 'row alt-actions';
+      actions.style.gap = '4px';
+
+      const upBtn = document.createElement('button');
+      upBtn.type = 'button'; upBtn.className = 'btn sm ghost'; upBtn.textContent = '↑'; upBtn.title = `Mover ${a.id} para cima`;
+      upBtn.disabled = i === 0;
+      upBtn.addEventListener('click', () => moveAlternative(i, i - 1));
+
+      const dnBtn = document.createElement('button');
+      dnBtn.type = 'button'; dnBtn.className = 'btn sm ghost'; dnBtn.textContent = '↓'; dnBtn.title = `Mover ${a.id} para baixo`;
+      dnBtn.disabled = i === q.alternatives.length - 1;
+      dnBtn.addEventListener('click', () => moveAlternative(i, i + 1));
+
+      const rmBtn = document.createElement('button');
+      rmBtn.type = 'button'; rmBtn.className = 'btn sm danger'; rmBtn.textContent = '✕'; rmBtn.title = `Apagar alternativa ${a.id}`;
+      const minAlts = q.annulled ? 0 : 2;
+      rmBtn.disabled = q.alternatives.length <= minAlts;
+      rmBtn.addEventListener('click', () => deleteAlternativeAt(i));
+
+      actions.append(upBtn, dnBtn, rmBtn);
+      row.append(radioWrap, badge, ta, actions);
+      root.appendChild(row);
+    });
+
+    $('addAltBtn').disabled = q.alternatives.length >= 5;
+  }
+
+  function moveAlternative(fromIdx, toIdx) {
+    const q = state.activeExam?.questions[state.currentIdx];
+    if (!q || toIdx < 0 || toIdx >= q.alternatives.length) return;
+    syncCurrentQuestionFromDom();
+    const curKeyIdx = q.alternatives.findIndex(a => a.id === q.answerKey);
+    const [moved] = q.alternatives.splice(fromIdx, 1);
+    q.alternatives.splice(toIdx, 0, moved);
+    let newKeyIdx = curKeyIdx;
+    if (curKeyIdx === fromIdx) newKeyIdx = toIdx;
+    else if (fromIdx < toIdx && curKeyIdx > fromIdx && curKeyIdx <= toIdx) newKeyIdx--;
+    else if (toIdx < fromIdx && curKeyIdx >= toIdx && curKeyIdx < fromIdx) newKeyIdx++;
+    q.alternatives.forEach((a, i) => { a.id = String.fromCharCode(65 + i); a.correta = !q.annulled && i === newKeyIdx; });
+    q.answerKey = newKeyIdx >= 0 && q.alternatives[newKeyIdx] ? q.alternatives[newKeyIdx].id : '';
+    state.dirty = true;
+    renderAlternativesEditor(q);
+    renderQuestionNav();
+  }
+
+  function deleteAlternativeAt(idx) {
+    const q = state.activeExam?.questions[state.currentIdx];
+    if (!q) return;
+    const minAlts = q.annulled ? 0 : 2;
+    if (q.alternatives.length <= minAlts) return;
+    syncCurrentQuestionFromDom();
+    const curKeyIdx = q.alternatives.findIndex(a => a.id === q.answerKey);
+    q.alternatives.splice(idx, 1);
+    let newKeyIdx = curKeyIdx;
+    if (curKeyIdx === idx) newKeyIdx = -1;
+    else if (curKeyIdx > idx) newKeyIdx--;
+    q.alternatives.forEach((a, i) => { a.id = String.fromCharCode(65 + i); a.correta = !q.annulled && i === newKeyIdx; });
+    q.answerKey = newKeyIdx >= 0 && q.alternatives[newKeyIdx] ? q.alternatives[newKeyIdx].id : '';
+    state.dirty = true;
+    renderAlternativesEditor(q);
+    renderQuestionNav();
+    showNotice($('editorGlobalMsg'), 'Alternativa removida e letras reorganizadas automaticamente.', 'info');
+  }
+
+  function renderFiguresGrid(q) {
+    const grid = $('qFiguresGrid');
+    grid.innerHTML = '';
+    const figs = Array.isArray(q.imagens) ? q.imagens : [];
+    if (!figs.length) {
+      grid.innerHTML = '<div style="font-size:12px;color:var(--muted);grid-column:1/-1;padding:6px 2px">Nenhuma figura extraída vinculada a esta questão.</div>';
+      return;
+    }
+    figs.forEach((fig, idx) => {
+      const src = typeof fig === 'string' ? fig : (fig.dataUrl || fig.url || '');
+      if (!src) return;
+      const card = document.createElement('div');
+      card.className = 'fig-card';
+      const img = document.createElement('img');
+      img.src = src; img.alt = fig.nome || `Figura ${idx + 1}`;
+      img.addEventListener('click', () => { $('zoomImgEl').src = src; $('zoomImgModal').classList.remove('hidden'); });
+      const bar = document.createElement('div');
+      bar.className = 'row'; bar.style.justifyContent = 'space-between';
+      const mvLeft = document.createElement('button'); mvLeft.type = 'button'; mvLeft.className = 'btn sm ghost'; mvLeft.textContent = '←'; mvLeft.disabled = idx === 0;
+      mvLeft.addEventListener('click', () => { [figs[idx - 1], figs[idx]] = [figs[idx], figs[idx - 1]]; state.dirty = true; renderFiguresGrid(q); });
+      const mvRight = document.createElement('button'); mvRight.type = 'button'; mvRight.className = 'btn sm ghost'; mvRight.textContent = '→'; mvRight.disabled = idx === figs.length - 1;
+      mvRight.addEventListener('click', () => { [figs[idx + 1], figs[idx]] = [figs[idx], figs[idx + 1]]; state.dirty = true; renderFiguresGrid(q); });
+      const rmBtn = document.createElement('button'); rmBtn.type = 'button'; rmBtn.className = 'btn sm danger'; rmBtn.textContent = 'Remover';
+      rmBtn.addEventListener('click', () => { figs.splice(idx, 1); state.dirty = true; renderFiguresGrid(q); renderQuestionNav(); updatePayloadEstimate(); });
+      bar.append(mvLeft, mvRight, rmBtn);
+      card.append(img, bar);
+      grid.appendChild(card);
+    });
+  }
+
+  function renderQuestionEditor() {
+    const ex = state.activeExam;
+    if (!ex || !ex.questions.length) return;
+    if (state.currentIdx >= ex.questions.length) state.currentIdx = Math.max(0, ex.questions.length - 1);
+    const q = ex.questions[state.currentIdx];
+
+    $('curQuestionHeading').textContent = `Questão ${q.number}`;
+    $('targetPosInput').value = String(q.number);
+    $('movePrevPosBtn').disabled = state.currentIdx <= 0;
+    $('moveNextPosBtn').disabled = state.currentIdx >= ex.questions.length - 1;
+
+    const pills = $('curQuestionStatePills');
+    pills.innerHTML = '';
+    if (q.annulled) pills.innerHTML += '<span class="pill purple">⚠️ Anulada pela banca</span>';
+    if ((q.imagens || []).length) pills.innerHTML += `<span class="pill blue">🖼 ${q.imagens.length} figura(s)</span>`;
+
+    $('qAnnulledCheck').checked = Boolean(q.annulled);
+    $('annulledBox').classList.toggle('is-annulled', Boolean(q.annulled));
+    $('annulledStatusBadge').classList.toggle('hidden', !q.annulled);
+
+    const specSel = $('qSpecialtySelect');
+    const curSpec = String(q.specialty || '');
+    if (curSpec && !Array.from(specSel.options).some(o => o.value === curSpec)) {
+      const opt = document.createElement('option'); opt.value = curSpec; opt.textContent = curSpec; specSel.appendChild(opt);
+    }
+    specSel.value = curSpec;
+
+    $('qThemeInput').value = q.theme || '';
+    $('qInstitutionInput').value = q.institution || ex.institution || '';
+    $('qVideoUrlInput').value = q.videoUrl || '';
+    $('qStemEditor').innerHTML = editorHtml(q.stem || '');
+    $('qCommentEditor').innerHTML = editorHtml(q.commentary || '');
+
+    const issues = [...(q.flags || []), ...getQuestionIssues(q)];
+    if (issues.length) showNotice($('qFlagsNotice'), issues.join(' · '), q.annulled ? 'info' : '');
+    else $('qFlagsNotice').classList.add('hidden');
+
+    renderFiguresGrid(q);
+    renderAlternativesEditor(q);
+    $('prevQBtn').disabled = state.currentIdx <= 0;
+    $('nextQBtn').disabled = state.currentIdx >= ex.questions.length - 1;
+    updatePayloadEstimate();
+  }
+
+  function renderExamEditor() {
+    const ex = state.activeExam;
+    if (!ex) {
+      $('emptyWorkspace').classList.remove('hidden');
+      $('examEditor').classList.add('hidden');
+      return;
+    }
+    $('emptyWorkspace').classList.add('hidden');
+    $('examEditor').classList.remove('hidden');
+
+    $('editorHeaderTitle').textContent = ex.title || 'Prova sem título';
+    $('editorHeaderSub').textContent = `ID: ${ex.id} · ${ex.questions.length} questão(ões)`;
+    const stBadge = $('editorStatusBadge');
+    stBadge.textContent = ex.status === 'publicada' ? 'Publicada' : ex.localOnly ? 'Rascunho Local' : 'Oculta (Rascunho)';
+    stBadge.className = 'pill ' + (ex.status === 'publicada' ? 'green' : 'amber');
+
+    $('examTitleInput').value = ex.title || '';
+    $('examInstitutionInput').value = ex.institution || '';
+    $('examYearInput').value = ex.year || '';
+    $('examSpecialtyInput').value = ex.specialty || '';
+    $('examScopeSelect').value = ex.moduleScope || 'shared';
+    $('examPublishSelect').value = ex.status === 'rascunho' ? 'rascunho' : 'publicada';
+
+    renderQuestionNav();
+    renderQuestionEditor();
+    renderBankList();
+    renderDraftsList();
+  }
+
+  // Trocar / Mover questão (ex: 10 -> 20 e 20 -> 10!)
+  function moveOrSwapQuestionNumber(targetNum) {
+    const ex = state.activeExam;
+    if (!ex || !ex.questions.length) return;
+    syncCurrentQuestionFromDom();
+    const n = Math.max(1, Math.min(999, Math.floor(Number(targetNum) || 0)));
+    if (!n) return;
+    const curQ = ex.questions[state.currentIdx];
+    const oldNum = Number(curQ.number);
+    if (n === oldNum) return;
+
+    const existingIdx = ex.questions.findIndex((x, idx) => idx !== state.currentIdx && Number(x.number) === n);
+    let msg = '';
+    if (existingIdx >= 0) {
+      const otherQ = ex.questions[existingIdx];
+      otherQ.number = oldNum;
+      curQ.number = n;
+      msg = `Posições trocadas: antiga Q${oldNum} agora é Q${n}, e antiga Q${n} virou Q${oldNum}.`;
+    } else {
+      curQ.number = n;
+      msg = `Questão Q${oldNum} movida para posição Q${n}.`;
+    }
+    ex.questions.sort((a, b) => Number(a.number) - Number(b.number));
+    state.currentIdx = ex.questions.indexOf(curQ);
+    state.dirty = true;
+    renderQuestionNav();
+    renderQuestionEditor();
+    showNotice($('editorGlobalMsg'), msg, 'ok');
+  }
+
+  function swapWithAdjacentQuestion(delta) {
+    const ex = state.activeExam;
+    if (!ex) return;
+    const nextIdx = state.currentIdx + delta;
+    if (nextIdx < 0 || nextIdx >= ex.questions.length) return;
+    syncCurrentQuestionFromDom();
+    const curQ = ex.questions[state.currentIdx];
+    const otherQ = ex.questions[nextIdx];
+    const tmpNum = curQ.number;
+    curQ.number = otherQ.number;
+    otherQ.number = tmpNum;
+    [ex.questions[state.currentIdx], ex.questions[nextIdx]] = [ex.questions[nextIdx], ex.questions[state.currentIdx]];
+    state.currentIdx = nextIdx;
+    state.dirty = true;
+    renderQuestionNav();
+    renderQuestionEditor();
+  }
+
+  // Carregamento do Banco & Rascunhos
+  async function loadBankExams() {
+    const box = $('bankExamList');
+    box.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:12px;text-align:center">Sincronizando provas do Banco...</div>';
+    try {
+      const res = await apiCall('list', {}, 60000);
+      const metas = (Array.isArray(res?.stores?.exams) ? res.stores.exams : []).filter(x => x && !x.deleted && x.id);
+      const ids = metas.map(m => String(m.id));
+      const fullExams = [];
+      for (let i = 0; i < ids.length; i += 12) {
+        const batch = ids.slice(i, i + 12);
+        const r = await apiCall('getMany', { ids: batch }, 60000);
+        for (const item of (r?.exams || [])) {
+          if (item?.found !== false && item?.data) fullExams.push(normalizeLoadedExamForEditor(item.data));
+        }
+      }
+      state.exams = fullExams.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+      renderBankList();
+    } catch (e) {
+      box.innerHTML = `<div class="notice err">${esc(e?.message || 'Erro ao carregar banco.')}</div>`;
+    }
+  }
+
+  function renderBankList() {
+    const box = $('bankExamList');
+    if (!box) return;
+    const q = keyText($('bankSearchInput')?.value || '');
+    const list = state.exams.filter(ex => {
+      if (state.bankFilter === 'published' && ex.status === 'rascunho') return false;
+      if (state.bankFilter === 'draft' && ex.status !== 'rascunho') return false;
+      if (!q) return true;
+      return keyText(`${ex.title} ${ex.institution} ${ex.year}`).includes(q);
+    });
+    box.innerHTML = '';
+    if (!list.length) {
+      box.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:12px;text-align:center">Nenhuma prova encontrada nesta lista.</div>';
+      return;
+    }
+    list.forEach(ex => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'exam-item' + (state.activeExam && state.activeExam.id === ex.id && !state.activeExam.localOnly ? ' active' : '');
+      btn.innerHTML = `<strong>${esc(ex.title)}</strong><small>${esc(ex.institution)} · ${esc(ex.year || 's/ ano')} · ${ex.questions.length} q</small><span class="pill ${ex.status === 'rascunho' ? 'amber' : 'green'}" style="margin-top:5px">${ex.status === 'rascunho' ? 'Oculta' : 'Publicada'}</span>`;
+      btn.addEventListener('click', () => {
+        if (state.dirty && state.activeExam && !confirm('Existem alterações não salvas na prova atual. Trocar mesmo assim?')) return;
+        state.activeExam = normalizeLoadedExamForEditor(ex);
+        state.currentIdx = 0;
+        state.dirty = false;
+        renderExamEditor();
+      });
+      box.appendChild(btn);
+    });
+  }
+
+  async function refreshDrafts() {
+    state.localDrafts = await idbGetAllDrafts();
+    renderDraftsList();
+  }
+
+  function renderDraftsList() {
+    const box = $('localDraftList');
+    if (!box) return;
+    box.innerHTML = '';
+    if (!state.localDrafts.length) {
+      box.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:12px;text-align:center">Nenhum rascunho salvo neste aparelho.</div>';
+      return;
+    }
+    const sorted = [...state.localDrafts].sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+    sorted.forEach(d => {
+      const wrap = document.createElement('div');
+      wrap.className = 'exam-item' + (state.activeExam && state.activeExam.id === d.id ? ' active' : '');
+      wrap.innerHTML = `<div class="row" style="justify-content:space-between;align-items:flex-start"><div style="min-width:0;flex:1"><strong style="cursor:pointer">${esc(d.title)}</strong><small>${esc(d.institution)} · ${(d.questions || []).length} q · ${new Date(d.updatedAt || Date.now()).toLocaleString('pt-BR')}</small></div><button type="button" class="btn sm danger" title="Apagar rascunho local">✕</button></div>`;
+      wrap.querySelector('strong').addEventListener('click', () => {
+        state.activeExam = normalizeLoadedExamForEditor(d);
+        state.activeExam.localOnly = true;
+        state.currentIdx = 0;
+        state.dirty = false;
+        renderExamEditor();
+      });
+      wrap.querySelector('button').addEventListener('click', async () => {
+        if (!confirm(`Remover o rascunho local "${d.title}"?`)) return;
+        await idbDeleteDraft(d.id);
+        await refreshDrafts();
+      });
+      box.appendChild(wrap);
+    });
+  }
+
+  async function saveToBackend(forceStatus) {
+    if (!state.activeExam) return;
+    syncExamMetaFromDom();
+    syncCurrentQuestionFromDom();
+    if (!state.activeExam.questions.length) {
+      showNotice($('editorGlobalMsg'), 'Adicione pelo menos 1 questão antes de publicar.', 'err');
+      return;
+    }
+    state.activeExam.status = forceStatus;
+    $('examPublishSelect').value = forceStatus;
+    const examPayload = serializeExamForBackend(state.activeExam, forceStatus);
+
+    const progressBox = $('saveProgressBox');
+    progressBox.classList.remove('hidden');
+    $('publishToBankBtn').disabled = true;
+    $('saveHiddenServerBtn').disabled = true;
+    try {
+      const res = await apiCallWithProgress('editorSaveExam', { exam: examPayload }, p => {
+        $('saveProgressFill').style.width = p.percent + '%';
+        $('saveProgressText').textContent = p.text;
+      }, 240000);
+      if (!res?.ok) throw new Error(res?.error || 'O servidor não confirmou a gravação.');
+      state.activeExam.localOnly = false;
+      state.dirty = false;
+      await idbPutDraft({ ...state.activeExam, localOnly: false });
+      await Promise.all([loadBankExams(), refreshDrafts()]);
+      renderExamEditor();
+      showNotice($('editorGlobalMsg'), forceStatus === 'publicada'
+        ? `✓ Prova "${examPayload.title}" publicada com ${examPayload.questions.length} questões! Ela já pode ser resolvida em Provas na Íntegra no site.`
+        : `Prova "${examPayload.title}" salva no banco como rascunho oculto (${examPayload.questions.length} questões).`, 'ok');
+    } catch (e) {
+      showNotice($('editorGlobalMsg'), 'Falha ao enviar para o banco: ' + (e?.message || e), 'err');
+    } finally {
+      $('publishToBankBtn').disabled = false;
+      $('saveHiddenServerBtn').disabled = false;
+      setTimeout(() => progressBox.classList.add('hidden'), 1400);
+    }
+  }
+
+  // Event Listeners
+  document.querySelectorAll('[data-side-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.sideTab;
+      document.querySelectorAll('[data-side-tab]').forEach(b => b.classList.toggle('active', b === btn));
+      $('sidePanePdf').classList.toggle('hidden', tab !== 'pdf');
+      $('sidePaneBank').classList.toggle('hidden', tab !== 'bank');
+      $('sidePaneDrafts').classList.toggle('hidden', tab !== 'drafts');
+    });
+  });
+
+  document.querySelectorAll('[data-bank-filter]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.bankFilter = btn.dataset.bankFilter;
+      document.querySelectorAll('[data-bank-filter]').forEach(b => {
+        b.className = 'btn sm ' + (b === btn ? 'primary' : 'ghost');
+      });
+      renderBankList();
+    });
+  });
+
+  $('bankSearchInput').addEventListener('input', renderBankList);
+  $('reloadDbBtn').addEventListener('click', loadBankExams);
+
+  // Dropzone & PDF Selection
+  const dz = $('pdfDropzone'), pdfInp = $('pdfFileInput');
+  dz.addEventListener('click', () => pdfInp.click());
+  $('openPdfPickerQuick').addEventListener('click', () => pdfInp.click());
+  ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag-over'); }));
+  ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag-over'); }));
+  dz.addEventListener('drop', e => {
+    const file = e.dataTransfer?.files?.[0];
+    if (file && (/\.pdf$/i.test(file.name) || file.type === 'application/pdf')) {
+      const dt = new DataTransfer(); dt.items.add(file); pdfInp.files = dt.files;
+      $('selectedPdfName').textContent = file.name;
+      if (!$('pdfTitleInput').value.trim()) $('pdfTitleInput').value = file.name.replace(/\.pdf$/i, '');
+    }
+  });
+  pdfInp.addEventListener('change', () => {
+    const f = pdfInp.files?.[0];
+    if (f) {
+      $('selectedPdfName').textContent = f.name;
+      if (!$('pdfTitleInput').value.trim()) $('pdfTitleInput').value = f.name.replace(/\.pdf$/i, '');
+    }
+  });
+
+  $('parsePdfBtn').addEventListener('click', async () => {
+    const file = pdfInp.files?.[0];
+    const msg = $('parseStatusMsg'), sum = $('parseSummaryBox');
+    msg.classList.add('hidden'); sum.classList.add('hidden');
+    if (!file) { showNotice(msg, 'Selecione um arquivo PDF primeiro.', 'err'); return; }
+    const title = $('pdfTitleInput').value.trim() || file.name.replace(/\.pdf$/i, '');
+    const inst = $('pdfBankSelect').value || 'INEP';
+    const year = $('pdfYearInput').value.trim();
+    const defaultSpecialty = $('pdfDefaultSpec').value;
+    const moduleScope = $('pdfShareScope').checked ? 'shared' : 'database';
+
+    $('parsePdfBtn').disabled = true;
+    $('parseProgressBox').classList.remove('hidden');
+    $('parseProgressFill').style.width = '5%';
+
+    try {
+      const parsed = await parsePdfFile(file, { institution: inst, year, defaultSpecialty });
+      const newExam = {
+        id: `hzmed_${slug(title)}_${Date.now().toString(36)}`,
+        title,
+        institution: inst,
+        year,
+        specialty: defaultSpecialty,
+        theme: '',
+        moduleScope,
+        status: 'publicada',
+        localOnly: true,
+        updatedAt: new Date().toISOString(),
+        questions: parsed.questions
+      };
+
+      sum.classList.remove('hidden');
+      sum.innerHTML = `<div class="notice ok" style="margin-top:8px">
+        <strong>PDF extraído:</strong> ${parsed.pagesCount} pág. · <strong>${parsed.questions.length}</strong> questões · <strong>${parsed.keyCount}</strong> gabaritos · <strong>${parsed.annulledCount}</strong> anulada(s) · <strong>${parsed.commentCount}</strong> comentários · <strong>${parsed.imageCount}</strong> figuras.
+      </div>`;
+
+      state.activeExam = newExam;
+      state.currentIdx = 0;
+      state.dirty = true;
+      await idbPutDraft(newExam);
+      await refreshDrafts();
+      renderExamEditor();
+      showNotice(msg, 'Prova carregada no editor! Edite o que quiser e clique em "🚀 Publicar no Banco".', 'ok');
+    } catch (e) {
+      showNotice(msg, e?.message || 'Erro ao ler o PDF.', 'err');
+    } finally {
+      $('parsePdfBtn').disabled = false;
+      setTimeout(() => $('parseProgressBox').classList.add('hidden'), 1000);
+    }
+  });
+
+  $('createEmptyExamBtn').addEventListener('click', () => {
+    const title = prompt('Título da nova prova:', 'Simulado Personalizado HZ MED');
+    if (!title) return;
+    state.activeExam = {
+      id: `hzmed_${slug(title)}_${Date.now().toString(36)}`,
+      title: title.trim(),
+      institution: 'INEP',
+      year: String(new Date().getFullYear()),
+      specialty: '',
+      theme: '',
+      moduleScope: 'shared',
+      status: 'publicada',
+      localOnly: true,
+      updatedAt: new Date().toISOString(),
+      questions: [{
+        id: uid(), number: 1, stem: '', alternatives: [{ id: 'A', texto: '' }, { id: 'B', texto: '' }, { id: 'C', texto: '' }, { id: 'D', texto: '' }],
+        answerKey: 'A', annulled: false, specialty: '', theme: '', institution: 'INEP', year: String(new Date().getFullYear()), commentary: '', videoUrl: '', imagens: [], flags: []
+      }]
+    };
+    state.currentIdx = 0;
+    state.dirty = true;
+    renderExamEditor();
+  });
+
+  // Rich Editor Paste & Formatting
+  function insertHtmlAtCursor(editor, html) {
+    editor.focus();
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount) { editor.insertAdjacentHTML('beforeend', html); return; }
+    const range = sel.getRangeAt(0);
+    if (!editor.contains(range.commonAncestorContainer)) { editor.insertAdjacentHTML('beforeend', html); return; }
+    range.deleteContents();
+    const frag = range.createContextualFragment(html);
+    const last = frag.lastChild;
+    range.insertNode(frag);
+    if (last) { range.setStartAfter(last); range.collapse(true); sel.removeAllRanges(); sel.addRange(range); }
+  }
+  ['qStemEditor', 'qCommentEditor'].forEach(id => {
+    const ed = $(id);
+    ed.addEventListener('input', () => { state.dirty = true; syncCurrentQuestionFromDom(); });
+    ed.addEventListener('paste', async e => {
+      const items = Array.from(e.clipboardData?.items || []);
+      const imgs = items.filter(it => it.kind === 'file' && /^image\//i.test(it.type)).map(it => it.getAsFile()).filter(Boolean);
+      if (imgs.length) {
+        e.preventDefault();
+        for (const f of imgs) {
+          const dataUrl = await compressFileToDataUrl(f);
+          insertHtmlAtCursor(ed, `<p><img src="${dataUrl}" alt="Imagem"></p>`);
+        }
+        syncCurrentQuestionFromDom();
+        return;
+      }
+      const html = e.clipboardData?.getData('text/html');
+      if (html) {
+        e.preventDefault();
+        insertHtmlAtCursor(ed, sanitizeRichHtml(html));
+        syncCurrentQuestionFromDom();
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-rich-cmd]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const ed = $(btn.dataset.richTarget);
+      ed.focus();
+      document.execCommand(btn.dataset.richCmd, false, null);
+      syncCurrentQuestionFromDom();
+    });
+  });
+  document.querySelectorAll('[data-rich-img]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.richImgTarget = btn.dataset.richImg;
+      $('richInlineImageFile').click();
+    });
+  });
+  $('richInlineImageFile').addEventListener('change', async e => {
+    const f = e.target.files?.[0]; e.target.value = '';
+    if (!f) return;
+    const dataUrl = await compressFileToDataUrl(f);
+    insertHtmlAtCursor($(state.richImgTarget), `<p><img src="${dataUrl}" alt="Imagem"></p>`);
+    syncCurrentQuestionFromDom();
+  });
+
+  $('addQuestionImgBtn').addEventListener('click', () => $('addQuestionImgFile').click());
+  $('addQuestionImgFile').addEventListener('change', async e => {
+    const files = Array.from(e.target.files || []); e.target.value = '';
+    const q = state.activeExam?.questions[state.currentIdx];
+    if (!q || !files.length) return;
+    q.imagens = Array.isArray(q.imagens) ? q.imagens : [];
+    for (const f of files) {
+      if (!f.type.startsWith('image/')) continue;
+      const dataUrl = await compressFileToDataUrl(f);
+      q.imagens.push({ dataUrl, nome: f.name });
+    }
+    state.dirty = true;
+    renderFiguresGrid(q);
+    renderQuestionNav();
+    updatePayloadEstimate();
+  });
+
+  // Controles de questão, posição, alternativas e anulada
+  $('qAnnulledCheck').addEventListener('change', () => {
+    const q = state.activeExam?.questions[state.currentIdx];
+    if (!q) return;
+    syncCurrentQuestionFromDom();
+    $('annulledBox').classList.toggle('is-annulled', q.annulled);
+    $('annulledStatusBadge').classList.toggle('hidden', !q.annulled);
+    state.dirty = true;
+    renderAlternativesEditor(q);
+    renderQuestionNav();
+    renderQuestionEditor();
+  });
+  $('qAnswerKeySelect').addEventListener('change', () => {
+    const q = state.activeExam?.questions[state.currentIdx];
+    if (!q) return;
+    q.answerKey = $('qAnswerKeySelect').value;
+    state.dirty = true;
+    renderAlternativesEditor(q);
+    renderQuestionNav();
+  });
+  $('addAltBtn').addEventListener('click', () => {
+    const q = state.activeExam?.questions[state.currentIdx];
+    if (!q || q.alternatives.length >= 5) return;
+    syncCurrentQuestionFromDom();
+    q.alternatives.push({ id: String.fromCharCode(65 + q.alternatives.length), texto: '', correta: false });
+    state.dirty = true;
+    renderAlternativesEditor(q);
+  });
+
+  $('swapPositionBtn').addEventListener('click', () => moveOrSwapQuestionNumber($('targetPosInput').value));
+  $('targetPosInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); moveOrSwapQuestionNumber($('targetPosInput').value); } });
+  $('movePrevPosBtn').addEventListener('click', () => swapWithAdjacentQuestion(-1));
+  $('moveNextPosBtn').addEventListener('click', () => swapWithAdjacentQuestion(1));
+
+  $('addQuestionBtn').addEventListener('click', () => {
+    const ex = state.activeExam; if (!ex) return;
+    syncCurrentQuestionFromDom();
+    const maxNum = ex.questions.reduce((m, q) => Math.max(m, Number(q.number) || 0), 0);
+    ex.questions.push({
+      id: uid(), number: maxNum + 1, stem: '',
+      alternatives: [{ id: 'A', texto: '' }, { id: 'B', texto: '' }, { id: 'C', texto: '' }, { id: 'D', texto: '' }],
+      answerKey: '', annulled: false, specialty: ex.specialty || '', theme: '',
+      institution: ex.institution || '', year: ex.year || '', commentary: '', videoUrl: '', imagens: [], flags: []
+    });
+    state.currentIdx = ex.questions.length - 1;
+    state.dirty = true;
+    renderQuestionNav(); renderQuestionEditor();
+  });
+
+  $('dupQuestionBtn').addEventListener('click', () => {
+    const ex = state.activeExam; if (!ex || !ex.questions[state.currentIdx]) return;
+    syncCurrentQuestionFromDom();
+    const copy = JSON.parse(JSON.stringify(ex.questions[state.currentIdx]));
+    const maxNum = ex.questions.reduce((m, q) => Math.max(m, Number(q.number) || 0), 0);
+    copy.id = uid(); copy.number = maxNum + 1;
+    ex.questions.push(copy);
+    state.currentIdx = ex.questions.length - 1;
+    state.dirty = true;
+    renderQuestionNav(); renderQuestionEditor();
+  });
+
+  $('delQuestionBtn').addEventListener('click', () => {
+    const ex = state.activeExam; if (!ex || ex.questions.length <= 1) return alert('A prova precisa ter pelo menos 1 questão.');
+    const q = ex.questions[state.currentIdx];
+    if (!confirm(`Apagar a Questão ${q.number} desta prova?`)) return;
+    ex.questions.splice(state.currentIdx, 1);
+    state.currentIdx = Math.max(0, Math.min(state.currentIdx, ex.questions.length - 1));
+    state.dirty = true;
+    renderQuestionNav(); renderQuestionEditor();
+  });
+
+  $('renumberSeqBtn').addEventListener('click', () => {
+    const ex = state.activeExam; if (!ex) return;
+    if (!confirm('Renumerar todas as questões em sequência 1, 2, 3... mantendo a ordem atual?')) return;
+    syncCurrentQuestionFromDom();
+    ex.questions.forEach((q, idx) => { q.number = idx + 1; });
+    state.dirty = true;
+    renderQuestionNav(); renderQuestionEditor();
+  });
+
+  $('prevQBtn').addEventListener('click', () => { syncCurrentQuestionFromDom(); if (state.currentIdx > 0) { state.currentIdx--; renderQuestionNav(); renderQuestionEditor(); } });
+  $('nextQBtn').addEventListener('click', () => { syncCurrentQuestionFromDom(); if (state.currentIdx < state.activeExam.questions.length - 1) { state.currentIdx++; renderQuestionNav(); renderQuestionEditor(); } });
+  $('nextWarnQBtn').addEventListener('click', () => {
+    const ex = state.activeExam; if (!ex) return;
+    syncCurrentQuestionFromDom();
+    for (let offset = 1; offset <= ex.questions.length; offset++) {
+      const idx = (state.currentIdx + offset) % ex.questions.length;
+      const q = ex.questions[idx];
+      if (getQuestionIssues(q).length || (q.flags || []).length) {
+        state.currentIdx = idx; renderQuestionNav(); renderQuestionEditor(); return;
+      }
+    }
+    showNotice($('editorGlobalMsg'), 'Nenhuma questão pendente de aviso!', 'ok');
+  });
+  $('navFilterSelect').addEventListener('change', renderQuestionNav);
+
+  // Batch Specialty Classification
+  $('batchAreaBtn').addEventListener('click', () => {
+    const ex = state.activeExam; if (!ex) return;
+    syncCurrentQuestionFromDom();
+    const specs = ['','Clínica Médica','Cirurgia','Ginecologia e Obstetrícia','Pediatria','Preventiva e Saúde Coletiva','Medicina de Família e Comunidade'];
+    const body = $('batchAreaBody');
+    body.innerHTML = `<div style="margin-bottom:12px" class="row"><strong style="font-size:12px">Aplicar a todas:</strong><select id="batchAllSpec" class="input" style="max-width:260px">${specs.map(s => `<option value="${esc(s)}">${esc(s || '— Manter individual —')}</option>`).join('')}</select></div>` +
+      ex.questions.map((q, i) => `<div class="row" style="padding:7px 0;border-bottom:1px solid var(--line);justify-content:space-between"><span style="font-weight:900;width:54px">Q${q.number}</span><span style="flex:1;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(plainText(q.stem).slice(0, 75))}</span><select data-batch-idx="${i}" class="input" style="max-width:230px;padding:6px 9px">${specs.map(s => `<option value="${esc(s)}" ${q.specialty === s ? 'selected' : ''}>${esc(s || 'Não classificada')}</option>`).join('')}</select></div>`).join('');
+    $('batchAllSpec').addEventListener('change', e => {
+      if (!e.target.value) return;
+      body.querySelectorAll('select[data-batch-idx]').forEach(s => { s.value = e.target.value; });
+    });
+    $('batchAreaModal').classList.remove('hidden');
+  });
+  $('closeBatchAreaModal').addEventListener('click', () => $('batchAreaModal').classList.add('hidden'));
+  $('applyBatchAreaBtn').addEventListener('click', () => {
+    const ex = state.activeExam; if (!ex) return;
+    $('batchAreaBody').querySelectorAll('select[data-batch-idx]').forEach(s => {
+      const idx = Number(s.dataset.batchIdx);
+      if (ex.questions[idx]) ex.questions[idx].specialty = s.value;
+    });
+    $('batchAreaModal').classList.add('hidden');
+    state.dirty = true;
+    renderQuestionEditor();
+    showNotice($('editorGlobalMsg'), 'Especialidades atualizadas em lote.', 'ok');
+  });
+
+  // Preview Modal
+  $('previewExamBtn').addEventListener('click', () => {
+    const ex = state.activeExam; if (!ex) return;
+    syncCurrentQuestionFromDom();
+    const q = ex.questions[state.currentIdx];
+    $('previewModalTitle').textContent = `${ex.title} — Questão ${q.number}`;
+    $('previewModalSub').textContent = `${q.specialty || 'Sem área'} · ${q.theme || 'Sem tema'}`;
+    const figs = (q.imagens || []).map(f => `<img src="${esc(f.dataUrl || f.url)}" style="max-width:100%;max-height:360px;object-fit:contain;margin:10px auto;display:block;border-radius:10px">`).join('');
+    const alts = (q.alternatives || []).map(a => `<div style="padding:10px 12px;border-radius:11px;border:1px solid ${!q.annulled && a.id === q.answerKey ? '#22c55e' : 'var(--line2)'};background:${!q.annulled && a.id === q.answerKey ? 'rgba(34,197,94,.12)' : '#070b14'};margin:6px 0"><strong>${esc(a.id)})</strong> ${sanitizeRichHtml(a.texto)}</div>`).join('');
+    const annulBanner = q.annulled ? `<div class="notice err" style="border-color:#a855f7;background:rgba(168,85,247,.18);color:#e9d5ff"><strong>⚠️ QUESTÃO ANULADA PELA BANCA</strong> — No site, após responder, aparecerá este aviso ao aluno.</div>` : '';
+    $('previewModalBody').innerHTML = `${annulBanner}<div style="line-height:1.6;margin-bottom:14px">${sanitizeRichHtml(q.stem)}${figs}</div><div>${alts}</div><hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><div><strong style="color:#93c5fd">🎓 Comentário do professor:</strong><div style="margin-top:8px;line-height:1.6">${sanitizeRichHtml(q.commentary) || '<em style="color:var(--muted)">Sem comentário.</em>'}</div></div>`;
+    $('previewModal').classList.remove('hidden');
+  });
+  $('closePreviewModal').addEventListener('click', () => $('previewModal').classList.add('hidden'));
+  $('zoomImgModal').addEventListener('click', () => $('zoomImgModal').classList.add('hidden'));
+
+  // Salvar local / Publicar / Excluir / JSON
+  $('saveLocalDraftBtn').addEventListener('click', async () => {
+    if (!state.activeExam) return;
+    syncExamMetaFromDom(); syncCurrentQuestionFromDom();
+    state.activeExam.updatedAt = new Date().toISOString();
+    await idbPutDraft(state.activeExam);
+    state.dirty = false;
+    await refreshDrafts();
+    showNotice($('editorGlobalMsg'), 'Rascunho salvo localmente com segurança (incluindo imagens).', 'ok');
+  });
+  $('saveHiddenServerBtn').addEventListener('click', () => saveToBackend('rascunho'));
+  $('publishToBankBtn').addEventListener('click', () => saveToBackend('publicada'));
+
+  $('deleteWholeExamBtn').addEventListener('click', async () => {
+    const ex = state.activeExam; if (!ex) return;
+    if (!confirm(`Excluir definitivamente "${ex.title}" do Banco de Questões e dos rascunhos?`)) return;
+    try {
+      if (!ex.localOnly) await apiCall('editorDeleteExam', { id: ex.id }, 60000);
+      await idbDeleteDraft(ex.id);
+      state.activeExam = null; state.dirty = false;
+      await Promise.all([loadBankExams(), refreshDrafts()]);
+      renderExamEditor();
+    } catch (e) {
+      showNotice($('editorGlobalMsg'), 'Erro ao excluir: ' + (e?.message || e), 'err');
+    }
+  });
+
+  $('exportJsonBtn').addEventListener('click', () => {
+    if (!state.activeExam) return alert('Abra uma prova ou PDF antes de exportar.');
+    syncExamMetaFromDom(); syncCurrentQuestionFromDom();
+    const blob = new Blob([JSON.stringify(state.activeExam, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${slug(state.activeExam.title)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  $('importJsonBtn').addEventListener('click', () => $('importJsonFile').click());
+  $('importJsonFile').addEventListener('change', async e => {
+    const f = e.target.files?.[0]; e.target.value = '';
+    if (!f) return;
+    try {
+      const parsed = JSON.parse(await f.text());
+      state.activeExam = normalizeLoadedExamForEditor(parsed);
+      state.currentIdx = 0; state.dirty = true;
+      renderExamEditor();
+      showNotice($('editorGlobalMsg'), `Arquivo "${f.name}" carregado no editor.`, 'ok');
+    } catch { alert('JSON inválido.'); }
+  });
+
+  ['examTitleInput','examInstitutionInput','examYearInput','examSpecialtyInput','examScopeSelect','examPublishSelect'].forEach(id => {
+    $(id).addEventListener('change', () => { syncExamMetaFromDom(); state.dirty = true; });
+  });
+
+  async function initWorkspace() {
+    await refreshDrafts();
+    loadBankExams();
+  }
+})();
+</script>
+</body>
+</html>

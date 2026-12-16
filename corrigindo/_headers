@@ -4,6 +4,8 @@
   Cache-Control: no-cache, no-store, must-revalidate
 /Revalida1_Editor_Questoes.html
   Cache-Control: no-cache, no-store, must-revalidate
+/Enviador_Provas_PDF.html
+  Cache-Control: no-cache, no-store, must-revalidate
 /app.bundle.js
   Cache-Control: public, max-age=86400, must-revalidate
 /styles.bundle.css
