@@ -941,22 +941,17 @@ function doGetBank_(e) {
   try {
     const p = e && e.parameter ? e.parameter : {};
     const action = String(p.action || '').trim();
-
-    // Proteção de segurança: toda ação de escrita/exclusão via GET exige BANK_TOKEN válido.
-    const mutationGetActions = new Set([
-      'put', 'save', 'editorSaveExam',
-      'delete', 'editorDeleteExam',
-      'editorDeleteQuestion', 'deleteQuestion',
-      'refreshBankIndex',
-      'saveResumo', 'editorSaveSummary', 'updateResumo',
-      'deleteResumo', 'editorDeleteSummary',
-      'saveAttempt', 'saveReview', 'saveSettings',
-      'saveUserSyncState', 'saveExamOrganizationChunk',
-      'deleteAttempt', 'deleteReview', 'clearReviews', 'clearHistory',
-      'saveStructuredData', 'saveCard', 'deleteCard',
-      'seedSampleCards', 'setupDatabase'
-    ]);
-    if (mutationGetActions.has(action)) {
+    const getWriteActions_ = [
+      'put', 'save', 'editorsaveexam',
+      'delete', 'editordeleteexam', 'editordeletequestion', 'deletequestion',
+      'refreshbankindex',
+      'saveresumo', 'editorsavesummary', 'updateresumo', 'deleteresumo', 'editordeletesummary',
+      'saveattempt', 'savereview', 'savesettings', 'saveusersyncstate',
+      'saveexamorganizationchunk', 'deleteattempt', 'deletereview',
+      'clearreviews', 'clearhistory', 'savestructureddata',
+      'savecard', 'deletecard', 'seedsamplecards', 'setupdatabase'
+    ];
+    if (getWriteActions_.indexOf(action.toLowerCase()) !== -1) {
       validateToken(p.token);
     }
 
@@ -2257,6 +2252,7 @@ function saveCard(data) {
     const id = String(record[0]);
     const updatedAt = record[9];
     const hitRows = findExactRows(sheet, 1, id, 2);
+
     if (hitRows.length) {
       sheet.getRange(hitRows[0], 1, 1, record.length).setValues([record]);
       PropertiesService.getScriptProperties().setProperty('HZ_CARDS_SEEDED_V1', '1');
@@ -2526,6 +2522,31 @@ function splitUserSyncPayload_(value) {
   return splitSafeJsonChunks_(value, USER_SYNC_CHUNK_CHARS);
 }
 
+function readUserSyncSnapshotFromRows_(sheet, rowsFound, userId) {
+  if (!rowsFound || !rowsFound.length) return { found: false, data: null, updatedAt: '' };
+  const minRow = rowsFound[0];
+  const maxRow = rowsFound[rowsFound.length - 1];
+  const rows = sheet.getRange(minRow, 1, maxRow - minRow + 1, 5).getValues()
+    .filter(function(row) { return String(row[0]) === userId; })
+    .sort(function(a, b) { return Number(a[1]) - Number(b[1]); });
+  if (!rows.length) return { found: false, data: null, updatedAt: '' };
+  const json = rows.map(function(row) { return String(row[4] || ''); }).join('');
+  let data = {};
+  try { data = JSON.parse(json || '{}'); }
+  catch (e) { throw new Error('O estado sincronizado está incompleto ou inválido; os dados não foram alterados.'); }
+  return { found: true, data: data, updatedAt: String(rows[0][3] || '') };
+}
+
+function extractSyncResetAt_(snap) {
+  if (!snap || typeof snap !== 'object') return '';
+  return String(
+    snap.resetAt ||
+    (snap.storage && snap.storage.hfoqo_progress_reset_at) ||
+    (snap.appState && snap.appState.trilhaCycleState && snap.appState.trilhaCycleState.resetAt) ||
+    ''
+  ).trim();
+}
+
 function getUserSyncState(payload) {
   requireUserSyncToken_(payload || {});
   const userId = String(payload && (payload.userId || payload.user_id) || '').trim();
@@ -2535,21 +2556,9 @@ function getUserSyncState(payload) {
   return withScriptLock_(function() {
     const sheet = getUserSyncSheet_();
     const rowsFound = findExactRows(sheet, 1, userId, 2);
-    if (!rowsFound.length) return { ok: true, found: false, userId: userId, data: null, updatedAt: '' };
-
-    const minRow = rowsFound[0];
-    const maxRow = rowsFound[rowsFound.length - 1];
-    const rows = sheet.getRange(minRow, 1, maxRow - minRow + 1, 5).getValues()
-      .filter(function(row) { return String(row[0]) === userId; })
-      .sort(function(a, b) { return Number(a[1]) - Number(b[1]); });
-
-    if (!rows.length) return { ok: true, found: false, userId: userId, data: null, updatedAt: '' };
-    const json = rows.map(function(row) { return String(row[4] || ''); }).join('');
-    let data;
-    try { data = JSON.parse(json || '{}'); }
-    catch (e) { throw new Error('O estado sincronizado está incompleto ou inválido; os dados não foram alterados.'); }
-
-    return { ok: true, found: true, userId: userId, data: data, updatedAt: String(rows[0][3] || '') };
+    const loaded = readUserSyncSnapshotFromRows_(sheet, rowsFound, userId);
+    if (!loaded.found) return { ok: true, found: false, userId: userId, data: null, updatedAt: '' };
+    return { ok: true, found: true, userId: userId, data: loaded.data, updatedAt: loaded.updatedAt };
   }, 30000);
 }
 
@@ -2564,67 +2573,40 @@ function saveUserSyncState(payload) {
   }
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Snapshot de sincronização inválido.');
 
+  const forceReset = payload && payload.__forceReset === true;
   const json = JSON.stringify(data);
   if (json.length > USER_SYNC_MAX_CHARS) throw new Error('O estado de sincronização excedeu o limite de segurança de 5 milhões de caracteres.');
   const chunks = splitUserSyncPayload_(json);
   const updatedAt = new Date().toISOString();
 
-  let rejectedStaleReset = '';
-  withScriptLock_(function() {
+  return withScriptLock_(function() {
     const sheet = getUserSyncSheet_();
     const oldRows = findExactRows(sheet, 1, userId, 2);
-    if (oldRows.length && payload.force !== true) {
+    if (!forceReset && oldRows.length) {
       try {
-        const existingVals = readRowGroupsValues_(sheet, oldRows, 5)
-          .filter(function(r) { return String(r[0]) === userId; })
-          .sort(function(a, b) { return Number(a[1]) - Number(b[1]); });
-        if (existingVals.length) {
-          const existingObj = JSON.parse(existingVals.map(function(r) { return String(r[4] || ''); }).join('') || '{}');
-          const srvReset = String((existingObj && (existingObj.resetAt || (existingObj.storage && existingObj.storage.hfoqo_progress_reset_at))) || '');
-          const incReset = String((data && (data.resetAt || (data.storage && data.storage.hfoqo_progress_reset_at))) || '');
-          const srvStamp = Date.parse(srvReset) || 0;
-          const incStamp = Date.parse(incReset) || 0;
-          if (srvStamp > 0 && srvStamp > incStamp) {
-            rejectedStaleReset = srvReset;
-            return;
-          }
-          // Se um cliente antigo/cacheado enviar snapshot sem o campo meusErrosExams, preserva os cadernos existentes no servidor.
-          const incHasMeApp = data.appState && Array.isArray(data.appState.meusErrosExams);
-          const incHasMeStor = data.storage && typeof data.storage.hfoqo_meus_erros_v1 === 'string';
-          if (!incHasMeApp && !incHasMeStor) {
-            const existingMe = mergeMeusErrosServer_(
-              existingObj && existingObj.appState && existingObj.appState.meusErrosExams,
-              parseSnapshotValue_(existingObj, 'hfoqo_meus_erros_v1', null)
-            );
-            if (existingMe.length) {
-              data.appState = data.appState && typeof data.appState === 'object' ? data.appState : {};
-              data.storage = data.storage && typeof data.storage === 'object' ? data.storage : {};
-              data.appState.meusErrosExams = existingMe;
-              data.storage.hfoqo_meus_erros_v1 = JSON.stringify(existingMe);
-            }
+        const existing = readUserSyncSnapshotFromRows_(sheet, oldRows, userId);
+        if (existing.found && existing.data) {
+          const serverResetStr = extractSyncResetAt_(existing.data);
+          const incomingResetStr = extractSyncResetAt_(data);
+          const serverResetMs = Date.parse(serverResetStr) || 0;
+          const incomingResetMs = Date.parse(incomingResetStr) || 0;
+          if (serverResetMs > 0 && serverResetMs > incomingResetMs) {
+            return { ok: true, userId: userId, ignoredStale: true, resetAt: serverResetStr, updatedAt: existing.updatedAt };
           }
         }
       } catch (e) {}
     }
-    const finalJson = JSON.stringify(data);
-    if (finalJson.length > USER_SYNC_MAX_CHARS) throw new Error('O estado de sincronização excedeu o limite de segurança de 5 milhões de caracteres.');
-    const finalChunks = splitUserSyncPayload_(finalJson);
     if (oldRows.length) deleteRowGroups(sheet, oldRows);
 
-    const rows = finalChunks.map(function(chunk, index) {
-      return [userId, index + 1, finalChunks.length, updatedAt, chunk];
+    const rows = chunks.map(function(chunk, index) {
+      return [userId, index + 1, chunks.length, updatedAt, chunk];
     });
     const syncStartRow = sheet.getLastRow() + 1;
     sheet.getRange(syncStartRow, 5, rows.length, 1).setNumberFormat('@');
     appendRowsInBatches(sheet, rows, syncStartRow, 500);
     SpreadsheetApp.flush();
+    return { ok: true, userId: userId, updatedAt: updatedAt, chunks: chunks.length, characters: json.length };
   }, 30000);
-
-  if (rejectedStaleReset) {
-    return { ok: false, staleReset: true, resetAt: rejectedStaleReset, error: 'Snapshot desatualizado em relação ao reset mais recente no servidor.' };
-  }
-
-  return { ok: true, userId: userId, updatedAt: updatedAt, chunks: chunks.length, characters: json.length };
 }
 
 // ============================================================================
@@ -2690,73 +2672,7 @@ function readProgressSnapshot_(userId) {
     : (Array.isArray(snapshot.provasHistory)
       ? snapshot.provasHistory
       : parseSnapshotValue_(snapshot, 'hfoqo_provas_history_v1', []));
-  snapshot.meusErrosExams = mergeMeusErrosServer_(
-    Array.isArray(snapshot.appState.meusErrosExams) ? snapshot.appState.meusErrosExams : (Array.isArray(snapshot.meusErrosExams) ? snapshot.meusErrosExams : null),
-    parseSnapshotValue_(snapshot, 'hfoqo_meus_erros_v1', null)
-  );
   return snapshot;
-}
-
-function mergeMeusErrosServer_(listA, listB) {
-  const a = Array.isArray(listA) ? listA : [];
-  const b = Array.isArray(listB) ? listB : [];
-  if (!a.length && !b.length) return [];
-  const byId = {};
-  const order = [];
-  const stampOf = function(v) {
-    const t = Date.parse(String(v || ''));
-    return isNaN(t) ? 0 : t;
-  };
-  const ingest = function(list) {
-    for (let i = 0; i < list.length; i++) {
-      const ex = list[i];
-      if (!ex || typeof ex !== 'object' || !ex.id) continue;
-      const id = String(ex.id);
-      if (!byId[id]) {
-        byId[id] = ex;
-        order.push(id);
-      } else {
-        const prev = byId[id];
-        const prevStamp = stampOf(prev.updatedAt || prev.createdAt);
-        const curStamp = stampOf(ex.updatedAt || ex.createdAt);
-        const newer = curStamp >= prevStamp ? ex : prev;
-        const older = newer === ex ? prev : ex;
-        const qById = {};
-        const qOrder = [];
-        const addQs = function(qs) {
-          const arr = Array.isArray(qs) ? qs : [];
-          for (let j = 0; j < arr.length; j++) {
-            const q = arr[j];
-            if (!q || typeof q !== 'object' || !q.id) continue;
-            const qid = String(q.id);
-            if (!qById[qid]) {
-              qById[qid] = q;
-              qOrder.push(qid);
-            } else {
-              const pq = qById[qid];
-              const pRef = stampOf(pq.reflection && pq.reflection.answeredAt);
-              const cRef = stampOf(q.reflection && q.reflection.answeredAt);
-              const qNew = cRef >= pRef ? q : pq;
-              const qOld = qNew === q ? pq : q;
-              qById[qid] = Object.assign({}, qOld, qNew, {
-                done: Boolean(pq.done || q.done),
-                note: qNew.note || qOld.note || '',
-                reflection: qNew.reflection || qOld.reflection || null
-              });
-            }
-          }
-        };
-        addQs(older.questions);
-        addQs(newer.questions);
-        byId[id] = Object.assign({}, older, newer, {
-          questions: qOrder.map(function(qid) { return qById[qid]; })
-        });
-      }
-    }
-  };
-  ingest(b);
-  ingest(a);
-  return order.map(function(id) { return byId[id]; });
 }
 
 function writeSnapshotValue_(snapshot, key, value) {
@@ -2793,10 +2709,6 @@ function commitProgressSnapshot_(snapshot) {
   if (Array.isArray(snapshot.provasHistory)) {
     writeSnapshotValue_(snapshot, 'hfoqo_provas_history_v1', snapshot.provasHistory);
     snapshot.appState.provasHistory = snapshot.provasHistory;
-  }
-  if (Array.isArray(snapshot.meusErrosExams)) {
-    writeSnapshotValue_(snapshot, 'hfoqo_meus_erros_v1', snapshot.meusErrosExams);
-    snapshot.appState.meusErrosExams = snapshot.meusErrosExams;
   }
   return saveUserSyncState({ token: BANK_TOKEN, userId: snapshot.userId, data: snapshot });
 }
@@ -3052,21 +2964,20 @@ function saveRevisaoState_(payload) {
 function getDiagnosisForUser_(payload) {
   const state = getProgressStateForUser_(payload);
   const excluded = new Set(uniqueStrings_(state.diagnosisExcludedQuestionKeys));
-  const orderedAll = state.answers.slice().filter(function(a) {
-    const qid = String(a && (a.questionKey || a.id) || '');
-    return qid && !excluded.has(qid);
-  }).sort(function(a, b) {
-    return (Date.parse(String(a && a.answeredAt || '')) || 0) - (Date.parse(String(b && b.answeredAt || '')) || 0);
-  });
+  const allAnswers = [];
   const latest = new Map();
-  orderedAll.forEach(function(a) {
+  state.answers.slice().sort(function(a, b) {
+    return (Date.parse(String(a && a.answeredAt || '')) || 0) - (Date.parse(String(b && b.answeredAt || '')) || 0);
+  }).forEach(function(a) {
     const qid = String(a && (a.questionKey || a.id) || '');
-    if (qid) latest.set(qid + '|' + String(a && a.mode || ''), a);
+    if (!qid || excluded.has(qid)) return;
+    allAnswers.push(a);
+    latest.set(qid + '|' + String(a && a.mode || ''), a);
   });
   return {
     ok: true,
     userId: state.userId,
-    answers: orderedAll,
+    answers: allAnswers,
     latestAnswers: Array.from(latest.values()),
     excludedQuestionKeys: Array.from(excluded),
     updatedAt: state.updatedAt
@@ -3195,6 +3106,11 @@ function resetProgressStore_(payload) {
     const reviewRowsBefore = Math.max(0, reviewSheet.getLastRow() - 1);
     const completedBefore = Array.isArray(state.completedQuestionIds) ? state.completedQuestionIds.length : 0;
     const activityBefore = Array.isArray(state.activityLog) ? state.activityLog.length : 0;
+    let removedQuestionsToday = 0;
+    let removedAnswersToday = 0;
+    let removedEventsToday = 0;
+    let removedProvasToday = 0;
+    let removedFreeRecallToday = 0;
 
     if (scope === 'all') {
       clearHistory();
@@ -3402,49 +3318,53 @@ function resetProgressStore_(payload) {
         state.revisaoSchedule = nextRev;
         storage.hfoqo_revisao_schedule_v1 = JSON.stringify(nextRev);
       }
-      // Limpa também tentativas de Provas na Íntegra e Free Recall registradas hoje
-      const prevProvasHist = Array.isArray(state.provasHistory) ? state.provasHistory : parseSnapshotValue_(snapshot, 'hfoqo_provas_history_v1', []);
-      const nextProvasHist = (Array.isArray(prevProvasHist) ? prevProvasHist : []).filter(function(p) {
-        return String((p && (p.date || p.completedAt)) || '').slice(0, 10) !== dateKey;
-      });
-      snapshot.provasHistory = nextProvasHist;
-      state.provasHistory = nextProvasHist;
-      storage.hfoqo_provas_history_v1 = JSON.stringify(nextProvasHist);
 
-      let mhObj = state.modoHardState && typeof state.modoHardState === 'object' ? Object.assign({}, state.modoHardState) : parseSnapshotValue_(snapshot, 'hfoqo_modo_hard_v1', {});
-      if (mhObj && typeof mhObj === 'object') {
-        mhObj.freeRecallHistory = (Array.isArray(mhObj.freeRecallHistory) ? mhObj.freeRecallHistory : []).filter(function(h) {
-          return String((h && h.answeredAt) || '').slice(0, 10) !== dateKey;
+      // Remove tentativas de Provas na Íntegra feitas hoje
+      let prevProvas = [];
+      try { prevProvas = parseSnapshotValue_(snapshot, 'hfoqo_provas_history_v1', state.provasHistory || snapshot.provasHistory || []); } catch (e) { prevProvas = []; }
+      if (!Array.isArray(prevProvas)) prevProvas = [];
+      const nextProvas = prevProvas.filter(function(item) {
+        return String(item && (item.completedAt || item.date) || '').slice(0, 10) !== dateKey;
+      });
+      removedProvasToday = Math.max(0, prevProvas.length - nextProvas.length);
+      snapshot.provasHistory = nextProvas;
+      state.provasHistory = nextProvas;
+      storage.hfoqo_provas_history_v1 = JSON.stringify(nextProvas);
+
+      // Remove avaliações de Free Recall (Modo Hard) feitas hoje
+      let modoHardObj = null;
+      try { modoHardObj = parseSnapshotValue_(snapshot, 'hfoqo_modo_hard_v1', state.modoHardState || {}); } catch (e) { modoHardObj = {}; }
+      if (modoHardObj && typeof modoHardObj === 'object' && Array.isArray(modoHardObj.freeRecallHistory)) {
+        const beforeFrLen = modoHardObj.freeRecallHistory.length;
+        modoHardObj.freeRecallHistory = modoHardObj.freeRecallHistory.filter(function(item) {
+          return String(item && (item.answeredAt || item.date) || '').slice(0, 10) !== dateKey;
         });
-        mhObj.thematicSessions = (Array.isArray(mhObj.thematicSessions) ? mhObj.thematicSessions : []).filter(function(s) {
-          return String((s && (s.date || s.createdAt)) || '').slice(0, 10) !== dateKey;
-        });
-        state.modoHardState = mhObj;
-        storage.hfoqo_modo_hard_v1 = JSON.stringify(mhObj);
+        removedFreeRecallToday = Math.max(0, beforeFrLen - modoHardObj.freeRecallHistory.length);
+        state.modoHardState = modoHardObj;
+        storage.hfoqo_modo_hard_v1 = JSON.stringify(modoHardObj);
       }
-      snapshot.__todayRemovedCounts = {
-        questions: todayTrilhaIds.size + todayDesafioIds.size,
-        answers: Math.max(0, prevAnswers.length - nextAnswers.length),
-        events: todayItems.length
-      };
+
+      removedQuestionsToday = todayTrilhaIds.size + todayDesafioIds.size;
+      removedAnswersToday = Math.max(0, prevAnswers.length - nextAnswers.length);
+      removedEventsToday = todayItems.length;
     } else {
       throw new Error('Tipo de reset não reconhecido: ' + scope);
     }
 
-    const todayRemoved = snapshot.__todayRemovedCounts || { questions: 0, answers: 0, events: 0 };
-    delete snapshot.__todayRemovedCounts;
     snapshot.storage = storage;
     snapshot.appState = state;
-    const saved = saveUserSyncState({ token: BANK_TOKEN, userId: userId, data: snapshot, force: true });
+    const saved = saveUserSyncState({ token: BANK_TOKEN, userId: userId, data: snapshot, __forceReset: true });
     return {
       ok: true,
       scope: scope,
       userId: userId,
       resetAt: snapshot.resetAt || '',
       removed: {
-        questions: scope === 'all' ? completedBefore : (scope === 'today' ? todayRemoved.questions : 0),
-        answers: scope === 'all' || scope === 'metrics' ? answerRowsBefore + reviewRowsBefore : (scope === 'today' ? todayRemoved.answers : 0),
-        events: scope === 'all' || scope === 'metrics' ? activityBefore : (scope === 'today' ? todayRemoved.events : 0)
+        questions: scope === 'all' ? completedBefore : (scope === 'today' ? removedQuestionsToday : 0),
+        answers: scope === 'all' || scope === 'metrics' ? answerRowsBefore + reviewRowsBefore : (scope === 'today' ? removedAnswersToday : 0),
+        events: scope === 'all' || scope === 'metrics' ? activityBefore : (scope === 'today' ? removedEventsToday : 0),
+        provas: scope === 'today' ? removedProvasToday : 0,
+        freeRecall: scope === 'today' ? removedFreeRecallToday : 0
       },
       sync: saved
     };
@@ -4569,6 +4489,13 @@ function handleResumosGet_(e) {
   try {
     const rawAction = String((e && e.parameter && e.parameter.action) || '').trim().toLowerCase();
     const action = rawAction || 'list';
+    const resumoGetWriteActions_ = [
+      'create', 'update', 'updateresumo', 'saveresumo', 'editorsavesummary',
+      'delete', 'deleteresumo', 'editordeletesummary'
+    ];
+    if (resumoGetWriteActions_.indexOf(action) !== -1) {
+      validateToken(e && e.parameter && e.parameter.token);
+    }
 
     if (action === 'get' || action === 'getresumo' || action === 'editorgetsummary') {
       const id = (e && e.parameter && (e.parameter.id || e.parameter.summaryId)) || '';
@@ -4576,7 +4503,6 @@ function handleResumosGet_(e) {
     }
 
     if (action === 'delete' || action === 'deleteresumo' || action === 'editordeletesummary') {
-      validateToken(e && e.parameter ? e.parameter.token : '');
       const id = (e && e.parameter && (e.parameter.id || e.parameter.summaryId)) || '';
       return json_(deleteResumoData_(id), callback);
     }
